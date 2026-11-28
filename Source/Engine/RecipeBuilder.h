@@ -4,6 +4,7 @@
 #include "../Model/Palette.h"
 #include "DelayCalculator.h"
 #include <set>
+#include <map>
 
 namespace dg
 {
@@ -21,6 +22,18 @@ struct ChainEdits
 {
     std::vector<int> order;  // indices into the template chain; empty = authored order
     std::set<int> disabled;  // template chain indices switched off
+
+    /** Setting overrides (e.g. accepted assistant predictions). Keys:
+          "chain:<templateIndex>:<setting name>"
+          "send:<busKey>:<chainIndex>:<setting name>"
+          "send:<busKey>:level"
+          "role:level" */
+    std::map<juce::String, juce::String> overrides;
+
+    static juce::String chainKey (int templateIndex, const juce::String& setting) { return "chain:" + juce::String (templateIndex) + ":" + setting; }
+    static juce::String sendKey (const juce::String& bus, int chainIndex, const juce::String& setting) { return "send:" + bus + ":" + juce::String (chainIndex) + ":" + setting; }
+    static juce::String sendLevelKey (const juce::String& bus) { return "send:" + bus + ":level"; }
+    static juce::String roleLevelKey() { return "role:level"; }
 };
 
 struct ResolvedStep
@@ -29,6 +42,7 @@ struct ResolvedStep
     juce::String slot, slotLabel, vendor, plugin, container, purpose, notes;
     bool enabled = true;
     SettingList settings;
+    juce::StringArray adjusted;   // setting names changed by overrides (shown highlighted)
 
     juce::String fullPluginName() const;  // "Virtual Mix Rack > FG-116" or "CLA-76"
     juce::String vendorAndName() const;   // "Slate Digital Virtual Mix Rack > FG-116", no doubled vendor
@@ -39,6 +53,7 @@ struct ResolvedSend
 {
     juce::String key, type, busName, sendLevel, purpose, notes;
     bool preFader = false;
+    bool levelAdjusted = false;
     std::vector<ResolvedStep> chain;
 };
 
@@ -48,6 +63,7 @@ struct ResolvedRecipe
     juce::StringArray genreTags;
     VocalRole role = VocalRole::lead;
     juce::String roleName, level, pan, roleNotes;
+    bool levelAdjusted = false;
 
     juce::String keyName, scaleName, tunerScale, scaleNotes, relativeKey;
     double bpm = 120.0;

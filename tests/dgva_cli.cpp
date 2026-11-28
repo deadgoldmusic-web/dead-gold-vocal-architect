@@ -4,12 +4,18 @@
 //   dgva_cli print    <templates.json> <palette.json> <id> [role] [key] [scale] [bpm]
 //   dgva_cli export   <templates.json> <palette.json> <id> <role> <key> <scale> <bpm> <outDir>
 //   dgva_cli list     <templates.json>
+//   dgva_cli keytest                      (synthetic accuracy test over all 24 keys)
+//   dgva_cli detectkey <audio file>        (wav/aiff/flac)
+//   dgva_cli assist <templates.json> <palette.json> <id> <role> <vocal file> [beat file]
 
 #include "Model/TemplateLibrary.h"
 #include "Model/Palette.h"
 #include "Engine/RecipeBuilder.h"
 #include "Engine/MusicTheory.h"
 #include "Export/RecipeExporter.h"
+#include "Analysis/KeyDetector.h"
+#include "Analysis/VocalAssistant.h"
+#include <juce_audio_formats/juce_audio_formats.h>
 
 #include <iostream>
 
@@ -93,18 +99,118 @@ static int validate (const TemplateLibrary& lib, const Palette& palette)
     return problems == 0 ? 0 : 1;
 }
 
+// Renders a 4-chord progression in the given key: triads with harmonics + bass.
+static std::vector<float> synthProgression (int tonic, bool minor, double sr, double secondsPerChord, juce::Random& rnd)
+{
+    // typical loops that return to the tonic: i-VI-i-VII (minor) / I-IV-I-V (major)
+    const int  rootsMin[4] = { 0, 8, 0, 10 };  const bool minorChordMin[4] = { true, false, true, false };
+    const int  rootsMaj[4] = { 0, 5, 0, 7 };   const bool minorChordMaj[4] = { false, false, false, false };
+    std::vector<float> out;
+    const int perChord = (int) (sr * secondsPerChord);
+    for (int rep = 0; rep < 2; ++rep)
+        for (int c = 0; c < 4; ++c)
+        {
+            int root = tonic + (minor ? rootsMin[c] : rootsMaj[c]);
+            bool mc = minor ? minorChordMin[c] : minorChordMaj[c];
+            int notes[4] = { root + 48, root + 60, root + 60 + (mc ? 3 : 4), root + 67 };   // bass, root, 3rd, 5th
+            for (int i = 0; i < perChord; ++i)
+            {
+                double t = i / sr, env = std::exp (-1.2 * t) * 0.8 + 0.2, v = 0.0;
+                for (int n = 0; n < 4; ++n)
+                {
+                    double f = 440.0 * std::pow (2.0, (notes[n] - 69) / 12.0);
+                    for (int h = 1; h <= 5; ++h)
+                        v += std::sin (2.0 * juce::MathConstants<double>::pi * f * h * t) / (h * h) * (n == 0 ? 1.3 : 1.0);
+                }
+                v += (rnd.nextFloat() - 0.5) * 0.02;   // a little noise
+                out.push_back ((float) (0.08 * env * v));
+            }
+        }
+    return out;
+}
+
+static bool readMono (const juce::File& f, std::vector<float>& out, double& sr)
+{
+    juce::AudioFormatManager fm;
+    fm.registerBasicFormats();
+    std::unique_ptr<juce::AudioFormatReader> reader (fm.createReaderFor (f));
+    if (reader == nullptr)
+        return false;
+    sr = reader->sampleRate;
+    juce::AudioBuffer<float> buf ((int) reader->numChannels, (int) reader->lengthInSamples);
+    reader->read (&buf, 0, (int) reader->lengthInSamples, 0, true, true);
+    out.assign ((size_t) buf.getNumSamples(), 0.0f);
+    for (int ch = 0; ch < buf.getNumChannels(); ++ch)
+        for (int i = 0; i < buf.getNumSamples(); ++i)
+            out[(size_t) i] += buf.getSample (ch, i) / (float) buf.getNumChannels();
+    return true;
+}
+
 int main (int argc, char* argv[])
 {
     juce::StringArray args;
     for (int i = 1; i < argc; ++i) args.add (juce::CharPointer_UTF8 (argv[i]));
 
-    if (args.size() < 2)
+    if (args.isEmpty() || (args.size() < 2 && args[0] != "keytest"))
     {
         std::cout << "usage: dgva_cli validate|print|export|list <templates.json> [palette.json] ...\n";
         return 2;
     }
 
     const auto cmd = args[0];
+
+    if (cmd == "detectkey")
+    {
+        juce::AudioFormatManager fm;
+        fm.registerBasicFormats();
+        std::unique_ptr<juce::AudioFormatReader> reader (fm.createReaderFor (juce::File::getCurrentWorkingDirectory().getChildFile (args[1])));
+        if (reader == nullptr) { std::cout << "cannot read audio file\n"; return 2; }
+        KeyDetector kd;
+        kd.reset (reader->sampleRate);
+        juce::AudioBuffer<float> buf ((int) reader->numChannels, 65536);
+        std::vector<float> mono (65536);
+        for (juce::int64 pos = 0; pos < reader->lengthInSamples; pos += 65536)
+        {
+            auto n = (int) juce::jmin<juce::int64> (65536, reader->lengthInSamples - pos);
+            reader->read (&buf, 0, n, pos, true, true);
+            for (int i = 0; i < n; ++i)
+            {
+                float v = 0; for (int ch = 0; ch < buf.getNumChannels(); ++ch) v += buf.getSample (ch, i);
+                mono[(size_t) i] = v / (float) buf.getNumChannels();
+            }
+            kd.pushSamples (mono.data(), n);
+        }
+        auto r = kd.getResult();
+        if (! r.valid) { std::cout << "no tonal content found\n"; return 1; }
+        std::cout << "Key: " << r.best.name() << "  (confidence " << r.confidence << ", r=" << juce::String (r.best.correlation, 2)
+                  << ", runner-up " << r.runnerUp.name() << ", " << juce::String (r.secondsAnalysed, 1) << " s analysed)\n";
+        return 0;
+    }
+    if (cmd == "keytest")
+    {
+        juce::Random rnd (42);
+        int correct = 0, relative = 0, total = 0;
+        for (int key = 0; key < 12; ++key)
+            for (int m = 0; m < 2; ++m)
+            {
+                auto audio = synthProgression (key, m == 1, 44100.0, 2.0, rnd);
+                KeyDetector kd;
+                kd.reset (44100.0);
+                kd.pushSamples (audio.data(), (int) audio.size());
+                auto r = kd.getResult();
+                KeyDetector::Candidate truth; truth.keyIndex = key; truth.minor = m == 1;
+                bool ok = r.best.keyIndex == key && r.best.minor == (m == 1);
+                int relKey = m == 1 ? (key + 3) % 12 : (key + 9) % 12;
+                bool rel = ! ok && r.best.keyIndex == relKey && r.best.minor != (m == 1);
+                correct += ok ? 1 : 0; relative += rel ? 1 : 0; ++total;
+                std::cout << truth.name().paddedRight (' ', 10) << " -> " << r.best.name().paddedRight (' ', 10)
+                          << " r=" << juce::String (r.best.correlation, 2) << " (" << r.confidence << ", runner-up "
+                          << r.runnerUp.name() << ")" << (ok ? "" : rel ? "  [relative]" : "  [WRONG]") << "\n";
+            }
+        std::cout << correct << "/" << total << " exact, " << relative << " relative major/minor\n";
+        return correct == total ? 0 : 1;
+    }
+
     TemplateLibrary lib;
     lib.loadFromFile (juce::File::getCurrentWorkingDirectory().getChildFile (args[1]));
 
@@ -123,6 +229,43 @@ int main (int argc, char* argv[])
     {
         for (auto& t : lib.getTemplates())
             std::cout << t.id << "  |  " << t.displayName << "  |  " << t.inspiredBy << "  |  " << t.genreTags.joinIntoString (", ") << "\n";
+        return 0;
+    }
+
+    if (cmd == "assist" && args.size() > 5)
+    {
+        auto* t = lib.findById (args[3]);
+        if (t == nullptr) { std::cout << "unknown template id\n"; return 2; }
+        SessionContext sc;
+        if (auto r = roleFromKey (args[4])) sc.role = *r;
+        auto recipe = RecipeBuilder::build (*t, sc, nullptr, &palette);
+
+        auto cwd = juce::File::getCurrentWorkingDirectory();
+        std::vector<float> vocal, beat;
+        double srV = 44100, srB = 44100;
+        if (! readMono (cwd.getChildFile (args[5]), vocal, srV)) { std::cout << "cannot read vocal\n"; return 2; }
+
+        SpectrumAnalyzer va; va.reset (srV); va.pushSamples (vocal.data(), (int) vocal.size());
+        std::optional<SpectrumAnalyzer::Result> beatRes;
+        KeyDetector kd;
+        if (args.size() > 6 && readMono (cwd.getChildFile (args[6]), beat, srB))
+        {
+            SpectrumAnalyzer ba; ba.reset (srB); ba.pushSamples (beat.data(), (int) beat.size());
+            beatRes = ba.getResult();
+            kd.reset (srB); kd.pushSamples (beat.data(), (int) beat.size());
+        }
+        else
+        {
+            kd.reset (srV); kd.pushSamples (vocal.data(), (int) vocal.size());
+        }
+
+        auto report = VocalAssistant::predict (recipe, va.getResult(), beatRes, kd.getResult(), sc.keyIndex, sc.scaleIndex);
+        std::cout << "Analysed " << juce::String (report.secondsAnalysed, 1) << " s of vocal" << (report.hadBeat ? " + beat" : "") << "\n\n";
+        for (auto& a : report.adjustments)
+            std::cout << "* " << a.target << "\n    " << a.before << "  ->  " << a.after
+                      << "\n    why: " << a.reason << "\n";
+        for (auto& n : report.mixNotes)
+            std::cout << "note: " << n << "\n";
         return 0;
     }
 

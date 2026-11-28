@@ -194,11 +194,31 @@ ResolvedRecipe RecipeBuilder::build (const VocalTemplate& t, const SessionContex
         if (std::find (order.begin(), order.end(), i) == order.end())
             order.push_back (i);
 
+    auto applyOverrides = [edits] (ResolvedStep& st, const std::function<juce::String (const juce::String&)>& keyFor)
+    {
+        if (edits == nullptr || edits->overrides.empty())
+            return;
+        for (auto& kv : st.settings)
+            if (auto it = edits->overrides.find (keyFor (kv.first)); it != edits->overrides.end())
+            {
+                kv.second = it->second;
+                st.adjusted.add (kv.first);
+            }
+    };
+
+    if (edits != nullptr)
+        if (auto it = edits->overrides.find (ChainEdits::roleLevelKey()); it != edits->overrides.end())
+        {
+            r.level = it->second;
+            r.levelAdjusted = true;
+        }
+
     for (auto i : order)
     {
         auto step = resolveStep (role.chain[(size_t) i], i, ctx, r.tune, palette, r.warnings);
         if (edits != nullptr && edits->disabled.count (i) > 0)
             step.enabled = false;
+        applyOverrides (step, [i] (const juce::String& name) { return ChainEdits::chainKey (i, name); });
         r.chain.push_back (std::move (step));
     }
 
@@ -212,9 +232,22 @@ ResolvedRecipe RecipeBuilder::build (const VocalTemplate& t, const SessionContex
         s.purpose   = resolveTokens (bus.purpose, ctx, &r.warnings);
         s.notes     = resolveTokens (bus.notes, ctx, &r.warnings);
         s.preFader  = bus.preFader;
+        if (edits != nullptr)
+            if (auto it = edits->overrides.find (ChainEdits::sendLevelKey (bus.key)); it != edits->overrides.end())
+            {
+                s.sendLevel = it->second;
+                s.levelAdjusted = true;
+            }
         int i = 0;
         for (auto& step : bus.chain)
-            s.chain.push_back (resolveStep (step, i++, ctx, r.tune, palette, r.warnings));
+        {
+            auto st = resolveStep (step, i, ctx, r.tune, palette, r.warnings);
+            const auto busKey = bus.key;
+            const int ci = i;
+            applyOverrides (st, [busKey, ci] (const juce::String& name) { return ChainEdits::sendKey (busKey, ci, name); });
+            s.chain.push_back (std::move (st));
+            ++i;
+        }
         r.sends.push_back (std::move (s));
     }
 

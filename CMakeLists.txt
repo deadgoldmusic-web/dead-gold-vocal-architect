@@ -95,7 +95,10 @@ set(DGVA_CORE_SOURCES
     Source/Engine/DelayCalculator.cpp
     Source/Engine/RecipeBuilder.cpp
     Source/Export/RecipeExporter.cpp
-    Source/Export/SimplePdfWriter.cpp)
+    Source/Export/SimplePdfWriter.cpp
+    Source/Analysis/KeyDetector.cpp
+    Source/Analysis/SpectrumAnalyzer.cpp
+    Source/Analysis/VocalAssistant.cpp)
 
 target_sources(DeadGoldVocalArchitect PRIVATE
     ${DGVA_CORE_SOURCES}
@@ -138,6 +141,6 @@ if(DGVA_BUILD_CLI)
         JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_STANDALONE_APPLICATION=1
         DGVA_VERSION_STRING="${PROJECT_VERSION}")
     target_link_libraries(dgva_cli
-        PRIVATE juce::juce_core
+        PRIVATE juce::juce_core juce::juce_audio_basics juce::juce_audio_formats
         PUBLIC  juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
 endif()
