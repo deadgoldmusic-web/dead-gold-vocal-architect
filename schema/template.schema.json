@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://deadgoldplugins.com/schemas/vocal-architect/templates-v1.json",
+  "title": "Dead Gold Vocal Architect - template file",
+  "description": "A templates file is either { schemaVersion, templates: [Template...] } or a single Template object. Setting values may contain tokens that are resolved at build time: {key} {scale} {bpm} {scaleNotes} {ms:1/8D} {s:1/2} {hz:1/4}. Note values: 1/1 1/2 1/4 1/8 1/16 1/32 1/64, suffix D (dotted) or T (triplet).",
+  "oneOf": [
+    {
+      "type": "object",
+      "required": ["schemaVersion", "templates"],
+      "properties": {
+        "schemaVersion": { "const": 1 },
+        "templates": { "type": "array", "items": { "$ref": "#/$defs/template" } }
+      },
+      "additionalProperties": false
+    },
+    { "$ref": "#/$defs/template" }
+  ],
+  "$defs": {
+    "template": {
+      "type": "object",
+      "required": ["id", "displayName", "vibe", "genreTags", "tune", "roles", "mixTips"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "description": "Stable unique id. Never change it once released (saved sessions reference it)." },
+        "displayName": { "type": "string", "minLength": 1, "description": "What the UI shows. Rename freely, e.g. 'Melodic Trap Lead 01' for a commercial release." },
+        "inspiredBy": { "type": "string", "description": "Shown as 'Inspired by <value>'. Empty string hides the line." },
+        "genreTags": {
+          "type": "array", "minItems": 1, "uniqueItems": true,
+          "items": { "enum": ["Melodic Trap", "Rage", "R&B", "Emo-Rap", "Drill", "Pop-Rap", "Auto-Tune Classic"] }
+        },
+        "vibe": { "type": "string", "description": "One or two sentences describing the target vocal sound." },
+        "artwork": { "type": "string", "description": "Optional cover image (PNG/JPG). Path relative to the user's Artwork folder, or absolute. Missing = generated cover." },
+        "accentColour": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$", "description": "Optional colour for the generated cover / card accents." },
+        "tune": { "$ref": "#/$defs/tune" },
+        "roles": {
+          "type": "object",
+          "required": ["lead", "doubles", "adlibs", "bgs"],
+          "properties": {
+            "lead":    { "$ref": "#/$defs/role" },
+            "doubles": { "$ref": "#/$defs/role" },
+            "adlibs":  { "$ref": "#/$defs/role" },
+            "bgs":     { "$ref": "#/$defs/role" }
+          },
+          "additionalProperties": false
+        },
+        "mixTips": { "type": "array", "minItems": 1, "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
+    "tune": {
+      "type": "object",
+      "properties": {
+        "speed":          { "type": "number", "minimum": 0, "maximum": 100, "description": "Waves Tune Real-Time Speed. 0 = instant (hard/robotic), 20-40 = natural." },
+        "noteTransition": { "type": "number", "minimum": 0, "maximum": 100, "description": "Note Transition. Low = hard steps between notes." },
+        "humanize":       { "type": "number", "minimum": 0, "maximum": 100, "description": "Humanize %. Lets sustained notes keep natural movement." },
+        "notes":          { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "role": {
+      "type": "object",
+      "required": ["chain", "sends"],
+      "properties": {
+        "level": { "type": "string", "description": "Fader level relative to the lead, e.g. '0 dB (reference)', '-7 dB'." },
+        "pan":   { "type": "string", "description": "e.g. 'C', 'L100 / R100', 'L35 / R35 (alternate)'." },
+        "notes": { "type": "string" },
+        "tune":  { "$ref": "#/$defs/tune", "description": "Optional per-role override of the template tune values." },
+        "chain": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/step" } },
+        "sends": {
+          "type": "object",
+          "description": "Named buses (delay, delay2, reverb, fx...). The 'type' decides which column of the Sends panel it lands in.",
+          "required": ["delay", "reverb"],
+          "additionalProperties": { "$ref": "#/$defs/send" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "step": {
+      "type": "object",
+      "required": ["slot", "vendor", "plugin", "purpose", "settings"],
+      "properties": {
+        "slot": {
+          "enum": ["tune", "cleanupEq", "comp1", "comp2", "toneEq", "saturation", "deesser", "air", "rider", "fx", "utility"],
+          "description": "Canonical order: tune > cleanupEq > comp1 > comp2 > toneEq > saturation > deesser > air. rider/fx/utility may appear anywhere."
+        },
+        "vendor":  { "enum": ["Waves", "Slate Digital"] },
+        "plugin":  { "type": "string", "description": "Must match a name in palette.json." },
+        "purpose": { "type": "string" },
+        "enabled": { "type": "boolean", "default": true },
+        "notes":   { "type": "string" },
+        "settings": {
+          "type": "object",
+          "description": "Ordered parameter -> value map. Keep the parameter names as printed on the plugin's UI.",
+          "additionalProperties": { "type": ["string", "number", "boolean"] }
+        }
+      },
+      "additionalProperties": false
+    },
+    "send": {
+      "type": "object",
+      "required": ["type", "busName", "sendLevel", "purpose", "chain"],
+      "properties": {
+        "type":      { "enum": ["delay", "reverb", "fx"] },
+        "busName":   { "type": "string" },
+        "sendLevel": { "type": "string", "description": "Send amount from the vocal track, e.g. '-18 dB'." },
+        "preFader":  { "type": "boolean", "default": false },
+        "purpose":   { "type": "string" },
+        "notes":     { "type": "string" },
+        "chain":     { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/step" } }
+      },
+      "additionalProperties": false
+    }
+  }
+}
