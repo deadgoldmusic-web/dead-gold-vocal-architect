@@ -187,7 +187,9 @@ VocalArchitectEditor::VocalArchitectEditor (VocalArchitectProcessor& p)
     rackViewport.setViewedComponent (&rackView, false);
     rackViewport.setScrollBarsShown (true, false);
     addChildComponent (rackViewport);
-    rackView.onUnitClicked = [this] (const dg::RackUnitRef& ref) { openUnitEditor (ref); };
+    rackView.onUnitClicked = [this] (const dg::RackUnitRef& ref) { openUnitPlugin (ref); };
+    rackView.onEditValues = [this] (const dg::RackUnitRef& ref) { openUnitEditor (ref); };
+    rackView.onContextMenu = [this] (const dg::RackUnitRef& ref) { showUnitMenu (ref); };
     rackView.isHosted = [this] (const dg::ResolvedStep& st) { return canOpenHosted (st); };
 
     editPanel.onBack = [this] { editPanel.setVisible (false); };
@@ -218,7 +220,7 @@ VocalArchitectEditor::VocalArchitectEditor (VocalArchitectProcessor& p)
         proc.setChainEdits (e);
         refresh();
     };
-    editPanel.onOpenPlugin = [this] (const dg::RackUnitRef& ref) { if (! ref.isSend) proc.getHost().openEditor (ref.templateIndex); };
+    editPanel.onOpenPlugin = [this] (const dg::RackUnitRef& ref) { openUnitPlugin (ref); };
     addChildComponent (editPanel);
     browser.onContextMenu = [this] (const juce::String& id) { showTemplateMenu (id); };
     addAndMakeVisible (browser);
@@ -379,7 +381,7 @@ void VocalArchitectEditor::refresh()
         dg::ResolvedStep st;
         juce::String level;
         if (findUnit (editPanel.getRef(), st, level))
-            editPanel.show (editPanel.getRef(), st, level, canOpenHosted (st) && ! editPanel.getRef().isSend);
+            editPanel.show (editPanel.getRef(), st, level, ! editPanel.getRef().isSend);
         else
             editPanel.setVisible (false);
     }
@@ -1053,7 +1055,96 @@ void VocalArchitectEditor::openUnitEditor (const dg::RackUnitRef& ref)
     juce::String level;
     if (! findUnit (ref, st, level))
         return;
-    editPanel.show (ref, st, level, ! ref.isSend && canOpenHosted (st));
+    editPanel.show (ref, st, level, ! ref.isSend);
     editPanel.setVisible (true);
     editPanel.toFront (true);
+}
+
+void VocalArchitectEditor::openUnitPlugin (const dg::RackUnitRef& ref)
+{
+    dg::ResolvedStep st;
+    juce::String level;
+    if (! findUnit (ref, st, level))
+        return;
+
+    if (ref.isSend)
+    {
+        openUnitEditor (ref);
+        setStatus ("Send effects run on your DAW's aux tracks: load " + st.plugin + " on the " + st.slotLabel.toLowerCase()
+                   + " aux and use these values");
+        return;
+    }
+
+    auto& inv = proc.getInventory();
+    if (! proc.getHost().isActive())
+    {
+        if (! inv.hasScanResults())
+        {
+            openUnitEditor (ref);
+            setStatus ("To open the real plugins, click Scan plugins once. Showing the values for now.");
+            return;
+        }
+        if (! inv.isOwned (st.plugin))
+        {
+            openUnitEditor (ref);
+            setStatus (st.plugin + " isn't installed. Turn on Only plugins I own to use your closest alternative.");
+            return;
+        }
+        // Switch Host Mode on automatically so the plugin can open with the recipe applied.
+        setStatus (proc.loadHostChain());
+        hostButton.setToggleState (true, juce::dontSendNotification);
+        refresh();
+        repaint (headerArea);
+        if (! findUnit (ref, st, level))
+            return;
+    }
+
+    if (! canOpenHosted (st))
+    {
+        openUnitEditor (ref);
+        auto it = proc.getHost().getStepInfo().find (st.templateIndex);
+        setStatus (it != proc.getHost().getStepInfo().end() ? it->second.text : st.plugin + " could not be loaded");
+        return;
+    }
+
+    proc.getHost().openEditor (ref.templateIndex);
+    auto& si = proc.getHost().getStepInfo().at (st.templateIndex);
+    setStatus ("Opened " + si.loadedName + " with the recipe applied (" + juce::String (si.applied) + "/" + juce::String (si.total) + " settings)"
+               + (si.manual.isEmpty() ? juce::String() : ". Set by ear: " + si.manual.joinIntoString (", ")));
+}
+
+void VocalArchitectEditor::showUnitMenu (const dg::RackUnitRef& ref)
+{
+    dg::ResolvedStep st;
+    juce::String level;
+    if (! findUnit (ref, st, level))
+        return;
+    juce::PopupMenu m;
+    m.setLookAndFeel (&lnf);
+    m.addSectionHeader (st.plugin.toUpperCase());
+    if (! ref.isSend)
+        m.addItem (1, "Open plugin (recipe applied)");
+    m.addItem (2, "Edit values...");
+    if (! ref.isSend)
+        m.addItem (3, st.enabled ? "Switch off" : "Switch on");
+    m.addItem (4, "Copy settings");
+    juce::Component::SafePointer<VocalArchitectEditor> safe (this);
+    m.showMenuAsync ({}, [safe, ref, st] (int r)
+    {
+        if (safe == nullptr) return;
+        if (r == 1) safe->openUnitPlugin (ref);
+        if (r == 2) safe->openUnitEditor (ref);
+        if (r == 3)
+        {
+            auto e = safe->proc.getChainEdits();
+            if (st.enabled) e.disabled.insert (ref.templateIndex); else e.disabled.erase (ref.templateIndex);
+            safe->proc.setChainEdits (e);
+            safe->refresh();
+        }
+        if (r == 4)
+        {
+            juce::SystemClipboard::copyTextToClipboard (st.copyText());
+            safe->setStatus ("Copied " + st.plugin + " settings");
+        }
+    });
 }

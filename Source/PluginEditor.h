@@ -99,6 +99,8 @@ private:
     void setRackMode (bool);
     bool findUnit (const dg::RackUnitRef&, dg::ResolvedStep&, juce::String& sendLevel) const;
     void openUnitEditor (const dg::RackUnitRef&);
+    void openUnitPlugin (const dg::RackUnitRef&);
+    void showUnitMenu (const dg::RackUnitRef&);
     bool canOpenHosted (const dg::ResolvedStep&) const;
     void saveAsTemplate();
     void finishSave (int result);

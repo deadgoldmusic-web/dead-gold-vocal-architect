@@ -28,30 +28,37 @@ struct RackUnitRef
     }
 };
 
-/** The vocal rack: every plugin drawn as a 1U hardware unit (inserts in
-    chain order, then each send bus). Click a unit to edit it. */
+/** The vocal rack, drawn as a walnut-cased studio rack: every insert is a
+    rack unit in chain order, followed by each send bus.
+
+    Click a unit to open the real plugin (Host Mode) with the recipe applied;
+    the VALUES button (or right-click) opens the numbers instead. */
 class RackView : public juce::Component
 {
 public:
     void setRecipe (const ResolvedRecipe&);
     void layoutUnits (int width);
 
-    std::function<void (const RackUnitRef&)> onUnitClicked;
-    std::function<bool (const ResolvedStep&)> isHosted;   // Host Mode: draws a "LOADED" lamp
+    std::function<void (const RackUnitRef&)> onUnitClicked;     // open the plugin
+    std::function<void (const RackUnitRef&)> onEditValues;      // open the values panel
+    std::function<void (const RackUnitRef&)> onContextMenu;
+    std::function<bool (const ResolvedStep&)> isHosted;         // Host Mode: plugin loaded
 
     void paint (juce::Graphics&) override;
+    void resized() override { woodCache = {}; }
     void mouseMove (const juce::MouseEvent&) override;
     void mouseExit (const juce::MouseEvent&) override { hover = -1; repaint(); }
     void mouseUp (const juce::MouseEvent&) override;
 
-    static constexpr int unitH = 74, headerH = 30, gap = 6;
+    static constexpr int unitH = 86, headerH = 34, gap = 3, cheekW = 30, capH = 22, railW = 16;
 
 private:
     struct Unit
     {
         RackUnitRef ref;
         ResolvedStep step;
-        juce::Rectangle<int> bounds;
+        juce::String busType;
+        juce::Rectangle<int> bounds, valuesButton;
         int number = 0;
     };
     struct Header
@@ -60,12 +67,15 @@ private:
         juce::Rectangle<int> bounds;
     };
 
+    void paintCase (juce::Graphics&);
     void paintUnit (juce::Graphics&, const Unit&, bool hovered) const;
+    void paintHeader (juce::Graphics&, const Header&) const;
 
     std::vector<Unit> units;
     std::vector<Header> headers;
     ResolvedRecipe recipe;
     int hover = -1;
+    juce::Image woodCache;
 };
 
 } // namespace dg

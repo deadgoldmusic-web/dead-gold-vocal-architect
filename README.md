@@ -21,18 +21,15 @@ Pick an artist-inspired style, the song key, BPM and vocal role (Lead, Doubles, 
 - Resizable from 1100×760 up to 2600×1700; JUCE handles high-DPI scaling.
 
 ## The Vocal Rack
-Click **RACK** (top-right of the Vocal Chain panel) to see the template as a hardware-style vocal rack:
-- **The units:** every insert is a 1U unit in chain order, with a power LED, the plugin name on the faceplate and small screens showing its first settings. Each send bus (delay / reverb / FX) follows with its own units.
-- **Editing:** **click any unit** to open it. Every setting is an editable field, including the send level on send units. Then:
-  - **Apply changes** saves your edits;
-  - **Reset to template** removes your edits on that plugin;
-  - **ON/OFF** switches an insert on or off;
-  - **Copy** copies its settings;
-  - in Host Mode, **Open plugin window** opens the real plugin. A gold lamp on a unit means it's loaded.
-- **Where edits go:** they're stored the same way as accepted AI Assistant changes. They show in gold on the rack, the cards and the sends panel, they're included in every export, they're saved with the session, and **Save as My Template** keeps them. **Reset chain** clears everything.
-- **Note:** an edited value is saved exactly as typed, so an edited delay time no longer follows the BPM.
+Click **RACK** (top-right of the Vocal Chain panel) to see the template as a walnut-cased studio rack. Each insert is a rack unit in chain order, with a jewel power lamp, an engraved name plate, amber displays of its first settings, and a VU meter on dynamics and tape units. Faceplate finishes vary by type of gear. Each send bus follows under an engraved brass plate.
+
+**Click a unit = open the real plugin.** You don't dial in numbers: clicking an insert opens the installed plugin with the recipe already applied. If Host Mode is off, it switches on automatically (after a one-time **Scan plugins**). The status bar shows how many settings were applied and which ones to set by ear. An amber lamp marks units that are loaded.
+- **VALUES** on a unit (or right-click, then *Edit values*) opens the number panel. Use it to edit any setting (including the send level on send units), reset it to the template, switch it on or off, or copy it. Edited values show in gold everywhere, are included in exports, are saved with the session, and are kept by **Save as My Template**. An edited value is saved exactly as typed, so an edited delay time no longer follows the BPM.
+- **Fallbacks:** plugins you don't own, and send effects (which belong on your DAW's aux tracks), open the values panel instead.
 
 ![Vocal rack](docs/preview-rack.png)
+
+![Click a unit to open the plugin](docs/preview-rack-open.png)
 
 ![Style dropdown](docs/preview-style-dropdown.png)
 
