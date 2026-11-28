@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "notes": "The ONLY plugins templates may use. 'roles' = which chain slots the plugin can fill (used for 'closest alternative you own' in Host Mode). 'scanNames' = substrings matched against installed plugin names (Waves plugins appear through WaveShell as e.g. 'CLA-76 Mono'). 'container' = the host plugin a module lives in (Slate Virtual Mix Rack modules). 'verify' = listed in the brief but availability/vendor not confirmed; never used by factory templates.",
+  "notes": "The ONLY plugins templates may use. 'roles' = which chain slots the plugin can fill (used for 'closest alternative you own' in Host Mode). 'scanNames' = substrings matched against installed plugin names (Waves plugins appear through WaveShell as e.g. 'CLA-76 Mono'). 'container' = the host plugin a module lives in (Slate Virtual Mix Rack modules).",
   "plugins": [
     { "name": "Waves Tune Real-Time", "vendor": "Waves", "roles": ["tune"], "scanNames": ["Waves Tune Real-Time", "WavesTune RT", "Waves Tune RT"] },
     { "name": "CLA-76", "vendor": "Waves", "roles": ["comp1"], "scanNames": ["CLA-76"] },
@@ -45,8 +45,8 @@
     { "name": "Eiosis AirEQ", "vendor": "Slate Digital", "roles": ["air", "toneEq", "cleanupEq"], "scanNames": ["AirEQ"] },
     { "name": "Repeater", "vendor": "Slate Digital", "roles": ["delay"], "scanNames": ["Repeater"] },
     { "name": "Verbsuite Classics", "vendor": "Slate Digital", "roles": ["reverb"], "scanNames": ["Verbsuite Classics", "VerbSuite"] },
-    { "name": "Murda Melodies", "vendor": "Slate Digital", "roles": ["fx"], "scanNames": ["Murda Melodies"], "verify": true },
-    { "name": "Infinity Bus", "vendor": "Slate Digital", "roles": ["utility"], "scanNames": ["Infinity Bus"], "verify": true }
+    { "name": "Murda Melodies", "vendor": "Slate Digital", "roles": ["fx"], "scanNames": ["Murda Melodies"] },
+    { "name": "Infinity Bus", "vendor": "Slate Digital", "roles": ["utility"], "scanNames": ["Infinity Bus"] }
   ],
   "alternatives": {
     "tune":       ["Waves Tune Real-Time"],
