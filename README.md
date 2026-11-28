@@ -24,10 +24,10 @@ Pick an artist-inspired style, the song key, BPM and vocal role (Lead, Doubles, 
 Click **RACK** (top-right of the Vocal Chain panel) to see the template as a walnut-cased studio rack. Each insert is a rack unit in chain order, with a jewel power lamp, an engraved name plate, amber displays of its first settings, and a VU meter on dynamics and tape units. Faceplate finishes vary by type of gear. Each send bus follows under an engraved brass plate.
 
 **Click a unit = open the real plugin.** You don't dial in numbers: clicking an insert opens the installed plugin with the recipe already applied. If Host Mode is off, it switches on automatically (after a one-time **Scan plugins**). The status bar shows how many settings were applied and which ones to set by ear. An amber lamp marks units that are loaded.
-- **VALUES** on a unit (or right-click, then *Edit values*) opens the slider panel. Every number in a setting gets its own gold fader: "240 Hz bell, -2.5 dB, Q 1.2" becomes **FREQ** (log scale), **GAIN** (fills from 0 dB) and **Q**. Gain-reduction targets such as "3-5 dB GR" get a **GR** fader, and the words around the numbers are kept.
-  - Fixed choices (Bluey/Blacky, Compress/Limit, 4:1/8:1/12:1/20:1/All, On/Off, plate/hall/room...) use a menu.
-  - Delay times use a **note-value menu** (1/4, 1/8D, 1/16T...), so an edited delay still follows the BPM.
-  - Release a fader to apply it. **Double-click** a fader to return it to the template value. **Aa** on a row switches it to typing; descriptive values are text boxes.
+- **VALUES** on a unit (or right-click, then *Edit values*) opens a mixing-console view. Each setting is a brushed-metal channel module with an engraved name plate, and the modules sit side by side (scroll sideways for more). Every number in a setting gets its own **vertical fader** with a scale, an amber LED readout and a tape label: "240 Hz bell, -2.5 dB, Q 1.2" becomes **FREQ** (log scale), **GAIN** (glows from 0 dB) and **Q**. Gain-reduction targets such as "3-5 dB GR" get a **GR** fader, and the full rebuilt text shows on the tape strip underneath.
+  - Fixed choices (Bluey/Blacky, Compress/Limit, 4:1/8:1/12:1/20:1/All, On/Off, plate/hall/room...) are lit console switches.
+  - Delay times get a **note fader** with one step per note value (1/1 at the top down to 1/128), so an edited delay still follows the BPM.
+  - Release a fader to apply it; Shift-drag for fine moves. **Double-click** a fader to return it to the template value. **Aa** on a module switches it to typing. Descriptive values are scribble strips: type, then press Return.
   - In **Host Mode**, each change goes straight into the loaded plugin without reloading the chain, so an open plugin window stays open and its controls move.
   - The panel also edits the send level on send units, resets the unit to the template, switches it on or off, and copies it. Edited values show in gold everywhere, are included in exports, are saved with the session, and are kept by **Save as My Template**.
 - **Fallbacks:** plugins you don't own, and send effects (which belong on your DAW's aux tracks), open the values panel instead.
@@ -36,7 +36,7 @@ Click **RACK** (top-right of the Vocal Chain panel) to see the template as a wal
 
 ![Click a unit to open the plugin](docs/preview-rack-open.png)
 
-![Slider panel](docs/preview-rack-sliders.png)
+![Console faders](docs/preview-rack-sliders.png)
 
 ![Style dropdown](docs/preview-style-dropdown.png)
 

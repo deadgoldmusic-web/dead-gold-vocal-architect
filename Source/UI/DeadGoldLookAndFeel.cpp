@@ -82,9 +82,76 @@ juce::Font DeadGoldLookAndFeel::getTextButtonFont (juce::TextButton&, int h)
     return juce::Font (juce::FontOptions (juce::jmin (14.0f, (float) h * 0.5f), juce::Font::bold));
 }
 
+int DeadGoldLookAndFeel::getSliderThumbRadius (juce::Slider& s)
+{
+    return s.getSliderStyle() == juce::Slider::LinearVertical ? 18 : LookAndFeel_V4::getSliderThumbRadius (s);
+}
+
+/** Mixing-console fader: black slot with a gold glow, and a ribbed metal cap with an index line. */
+static void drawConsoleFader (juce::Graphics& g, int x, int y, int w, int h, float sliderPos, juce::Slider& slider)
+{
+    const float cx = (float) x + (float) w * 0.5f;
+    const float top = (float) y + 18.0f, bottom = (float) (y + h) - 18.0f;
+    const float pos = juce::jlimit (top, bottom, sliderPos);
+
+    // slot cut into the metal
+    auto slot = juce::Rectangle<float> (cx - 3.5f, top - 6.0f, 7.0f, bottom - top + 12.0f);
+    g.setColour (juce::Colour (0xff030303));
+    g.fillRoundedRectangle (slot, 3.5f);
+    g.setColour (juce::Colours::white.withAlpha (0.12f));
+    g.drawLine (slot.getRight() + 0.5f, slot.getY() + 3.0f, slot.getRight() + 0.5f, slot.getBottom() - 3.0f, 1.0f);
+    g.setColour (juce::Colours::black.withAlpha (0.8f));
+    g.drawLine (slot.getX() - 0.5f, slot.getY() + 3.0f, slot.getX() - 0.5f, slot.getBottom() - 3.0f, 1.0f);
+
+    // gold level glow in the slot (from 0 for bipolar ranges)
+    const bool bipolar = (bool) slider.getProperties().getWithDefault ("bipolar", false);
+    float from = bottom;
+    if (bipolar)
+        from = bottom - (bottom - top) * (float) slider.valueToProportionOfLength (0.0);
+    auto glow = juce::Rectangle<float> (cx - 1.5f, juce::jmin (from, pos), 3.0f, std::abs (from - pos));
+    g.setColour (Colours::gold.withAlpha (0.85f));
+    g.fillRoundedRectangle (glow, 1.5f);
+    g.setColour (Colours::goldBright.withAlpha (0.18f));
+    g.fillRoundedRectangle (glow.expanded (2.0f, 0.0f), 2.5f);
+
+    // fader cap
+    const bool hot = slider.isMouseOverOrDragging();
+    const float capW = juce::jmin ((float) w - 2.0f, 34.0f), capH = 34.0f;
+    auto cap = juce::Rectangle<float> (cx - capW * 0.5f, pos - capH * 0.5f, capW, capH);
+    g.setColour (juce::Colours::black.withAlpha (0.55f));
+    g.fillRoundedRectangle (cap.translated (1.5f, 3.0f), 3.0f);
+
+    juce::ColourGradient body (juce::Colour (hot ? 0xff5c5f65 : 0xff4b4e54), cap.getX(), cap.getY(),
+                               juce::Colour (0xff141518), cap.getX(), cap.getBottom(), false);
+    body.addColour (0.48, juce::Colour (0xff2a2c30));
+    body.addColour (0.52, juce::Colour (0xff3c3f44));
+    g.setGradientFill (body);
+    g.fillRoundedRectangle (cap, 3.0f);
+
+    g.setColour (juce::Colours::black.withAlpha (0.45f));                 // grip ridges
+    for (int k = 1; k <= 3; ++k)
+    {
+        const float dy = (float) k * 3.2f;
+        g.drawLine (cap.getX() + 3.0f, cap.getY() + 2.0f + dy, cap.getRight() - 3.0f, cap.getY() + 2.0f + dy, 1.0f);
+        g.drawLine (cap.getX() + 3.0f, cap.getBottom() - 2.0f - dy, cap.getRight() - 3.0f, cap.getBottom() - 2.0f - dy, 1.0f);
+    }
+    g.setColour (juce::Colours::white.withAlpha (0.25f));
+    g.drawLine (cap.getX() + 2.0f, cap.getY() + 0.8f, cap.getRight() - 2.0f, cap.getY() + 0.8f, 1.0f);
+    g.setColour (juce::Colours::black);
+    g.drawRoundedRectangle (cap, 3.0f, 0.9f);
+
+    g.setColour (hot ? Colours::goldBright : Colours::gold);                // index line
+    g.fillRect (cap.getX() + 2.0f, pos - 1.0f, capW - 4.0f, 2.0f);
+}
+
 void DeadGoldLookAndFeel::drawLinearSlider (juce::Graphics& g, int x, int y, int w, int h, float sliderPos, float minPos, float maxPos,
                                             juce::Slider::SliderStyle style, juce::Slider& slider)
 {
+    if (style == juce::Slider::LinearVertical)
+    {
+        drawConsoleFader (g, x, y, w, h, sliderPos, slider);
+        return;
+    }
     if (style != juce::Slider::LinearHorizontal)
     {
         LookAndFeel_V4::drawLinearSlider (g, x, y, w, h, sliderPos, minPos, maxPos, style, slider);

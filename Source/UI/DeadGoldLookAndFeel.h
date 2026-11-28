@@ -32,6 +32,7 @@ public:
     void drawPopupMenuBackground (juce::Graphics&, int width, int height) override;
     void drawLinearSlider (juce::Graphics&, int x, int y, int w, int h, float sliderPos, float minPos, float maxPos,
                            juce::Slider::SliderStyle, juce::Slider&) override;
+    int getSliderThumbRadius (juce::Slider&) override;
 };
 
 /** Vocal-booth graphics: wedge acoustic foam, studio mic, ON AIR light. */

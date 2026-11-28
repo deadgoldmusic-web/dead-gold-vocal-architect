@@ -214,7 +214,7 @@ VocalArchitectEditor::VocalArchitectEditor (VocalArchitectProcessor& p)
                     if (kv.first == name)
                         shown = kv.second;       // resolved, e.g. "1/8D = 321.4 ms"
             setStatus ((name == "__sendLevel" ? juce::String ("Send level") : name) + " -> " + shown
-                       + (proc.isHostModeOn() ? "  (applied to the loaded plugin)" : ""));
+                       + (proc.isHostModeOn() && ! ref.isSend ? "  (applied to the loaded plugin)" : ""));
         }
         else
             setStatus ("Updated " + juce::String ((int) changed.size()) + " setting(s). Edited values show in gold everywhere.");
