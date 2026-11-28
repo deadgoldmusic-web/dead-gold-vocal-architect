@@ -7,63 +7,109 @@ namespace
 //==============================================================================
 // Studio materials
 
-/** Walnut: warm brown with flowing grain and a varnish sheen. Grain runs along `vertical`. */
-juce::Image renderWalnut (int w, int h, bool vertical, int seed)
+void drawScrew (juce::Graphics& g, juce::Point<float> c, float r, bool washer)
 {
-    juce::Image img (juce::Image::RGB, juce::jmax (1, w), juce::jmax (1, h), false);
-    juce::Image::BitmapData bd (img, juce::Image::BitmapData::writeOnly);
-    juce::Random rnd (seed);
-    const float phase1 = rnd.nextFloat() * 6.28f, phase2 = rnd.nextFloat() * 6.28f;
-
-    for (int y = 0; y < h; ++y)
-        for (int x = 0; x < w; ++x)
-        {
-            const float a = (float) (vertical ? x : y);    // across the grain
-            const float b = (float) (vertical ? y : x);    // along the grain
-            float wobble = 3.0f * std::sin (b * 0.013f + phase1) + 1.6f * std::sin (b * 0.041f + phase2 + a * 0.05f);
-            float ring = std::sin ((a + wobble) * 0.55f);
-            float fine = std::sin ((a + wobble * 0.5f) * 2.3f + b * 0.002f);
-            float t = 0.5f + 0.32f * ring + 0.12f * fine;
-            // walnut palette: dark chocolate -> warm amber brown
-            auto c = juce::Colour (0xff2e1a0e).interpolatedWith (juce::Colour (0xff6b4024), juce::jlimit (0.0f, 1.0f, t));
-            // pores
-            if (((x * 73856093) ^ (y * 19349663)) % 97 == 0)
-                c = c.darker (0.35f);
-            bd.setPixelColour (x, y, c);
-        }
-    return img;
+    auto box = juce::Rectangle<float> (r * 2.0f, r * 2.0f).withCentre (c);
+    if (washer)
+    {
+        g.setColour (juce::Colour (0xff1a1a1a));
+        g.fillEllipse (box.expanded (r * 0.45f));
+        g.setColour (juce::Colours::white.withAlpha (0.10f));
+        g.drawEllipse (box.expanded (r * 0.45f), 0.8f);
+    }
+    g.setColour (juce::Colours::black.withAlpha (0.5f));
+    g.fillEllipse (box.translated (0.5f, 0.8f));
+    juce::ColourGradient grad (juce::Colour (0xff4a4a4e), box.getX(), box.getY(), juce::Colour (0xff09090a), box.getRight(), box.getBottom(), false);
+    g.setGradientFill (grad);
+    g.fillEllipse (box);
+    // hex socket
+    juce::Path hex;
+    for (int k = 0; k < 6; ++k)
+    {
+        const float a = juce::MathConstants<float>::pi / 3.0f * (float) k;
+        const auto pt = c + juce::Point<float> (std::cos (a), std::sin (a)) * r * 0.45f;
+        if (k == 0) hex.startNewSubPath (pt); else hex.lineTo (pt);
+    }
+    hex.closeSubPath();
+    g.setColour (juce::Colour (0xff000000));
+    g.fillPath (hex);
+    g.setColour (juce::Colours::white.withAlpha (0.25f));
+    g.drawEllipse (box.reduced (0.5f), 0.6f);
 }
 
-void drawScrew (juce::Graphics& g, juce::Point<float> c, float r, bool brass)
+enum class KnobStyle { cream, blackCap, silver, chicken };
+
+void drawKnob (juce::Graphics& g, juce::Point<float> c, float r, float angle, KnobStyle style = KnobStyle::chicken,
+               juce::Colour cap = juce::Colour (0xffd23b2b))
 {
     auto box = juce::Rectangle<float> (r * 2.0f, r * 2.0f).withCentre (c);
     g.setColour (juce::Colours::black.withAlpha (0.5f));
-    g.fillEllipse (box.translated (0.6f, 0.9f));
-    juce::ColourGradient grad (brass ? juce::Colour (0xffe9cf86) : juce::Colour (0xffd8d8dc), box.getX(), box.getY(),
-                               brass ? juce::Colour (0xff6e5522) : juce::Colour (0xff55555c), box.getRight(), box.getBottom(), false);
-    g.setGradientFill (grad);
-    g.fillEllipse (box);
-    g.setColour (juce::Colours::black.withAlpha (0.65f));
-    g.drawLine (c.x - r * 0.65f, c.y + r * 0.2f, c.x + r * 0.65f, c.y - r * 0.2f, juce::jmax (1.0f, r * 0.28f));
-}
+    g.fillEllipse (box.translated (1.0f, 2.2f).expanded (1.0f));
+    const auto tipAt = [&] (float rr) { return c + juce::Point<float> (std::sin (angle), -std::cos (angle)) * rr; };
 
-void drawKnob (juce::Graphics& g, juce::Point<float> c, float r, float angle)
-{
-    auto box = juce::Rectangle<float> (r * 2.0f, r * 2.0f).withCentre (c);
-    g.setColour (juce::Colours::black.withAlpha (0.55f));
-    g.fillEllipse (box.translated (1.0f, 2.0f).expanded (1.0f));
-    juce::ColourGradient body (juce::Colour (0xff3a3a3e), box.getX(), box.getY(), juce::Colour (0xff0b0b0c), box.getRight(), box.getBottom(), false);
-    g.setGradientFill (body);
-    g.fillEllipse (box);
-    // chicken-head pointer
-    juce::Path p;
-    p.addTriangle (0.0f, -r * 1.15f, -r * 0.32f, 0.0f, r * 0.32f, 0.0f);
-    p.applyTransform (juce::AffineTransform::rotation (angle).translated (c.x, c.y));
-    g.setColour (juce::Colour (0xff1c1c1e));
-    g.fillPath (p);
-    g.setColour (juce::Colour (0xffe8e2d0));
-    g.drawLine (c.x, c.y, c.x + std::sin (angle) * r * 0.95f, c.y - std::cos (angle) * r * 0.95f, 1.6f);
-    g.setColour (juce::Colours::white.withAlpha (0.18f));
+    switch (style)
+    {
+        case KnobStyle::cream:   // big ivory knob with a black pointer line
+        {
+            juce::ColourGradient body (juce::Colour (0xfffbf4df), box.getX(), box.getY(), juce::Colour (0xffc9bd98), box.getRight(), box.getBottom(), false);
+            g.setGradientFill (body);
+            g.fillEllipse (box);
+            g.setColour (juce::Colour (0xffa99c78));
+            g.drawEllipse (box.reduced (r * 0.18f), 1.0f);
+            g.setColour (juce::Colour (0xff1a1a1a));
+            g.drawLine ({ tipAt (r * 0.25f), tipAt (r * 0.92f) }, 1.8f);
+            break;
+        }
+        case KnobStyle::blackCap:   // knurled black knob with a coloured cap
+        {
+            juce::ColourGradient body (juce::Colour (0xff3a3a3e), box.getX(), box.getY(), juce::Colour (0xff060607), box.getRight(), box.getBottom(), false);
+            g.setGradientFill (body);
+            g.fillEllipse (box);
+            g.setColour (juce::Colours::white.withAlpha (0.12f));
+            for (int k = 0; k < 18; ++k)
+            {
+                const float a = juce::MathConstants<float>::twoPi * (float) k / 18.0f;
+                g.drawLine ({ c + juce::Point<float> (std::sin (a), -std::cos (a)) * r * 0.78f,
+                              c + juce::Point<float> (std::sin (a), -std::cos (a)) * r * 0.98f }, 0.8f);
+            }
+            auto capBox = box.reduced (r * 0.38f);
+            juce::ColourGradient cg (cap.brighter (0.4f), capBox.getX(), capBox.getY(), cap.darker (0.4f), capBox.getRight(), capBox.getBottom(), false);
+            g.setGradientFill (cg);
+            g.fillEllipse (capBox);
+            g.setColour (juce::Colours::white);
+            g.drawLine ({ tipAt (r * 0.62f), tipAt (r * 0.98f) }, 1.6f);
+            break;
+        }
+        case KnobStyle::silver:     // machined aluminium skirt, black centre
+        {
+            juce::ColourGradient skirt (juce::Colour (0xffeeeeee), box.getX(), box.getY(), juce::Colour (0xff7a7c80), box.getRight(), box.getBottom(), false);
+            g.setGradientFill (skirt);
+            g.fillEllipse (box);
+            auto centre = box.reduced (r * 0.3f);
+            juce::ColourGradient cg (juce::Colour (0xff2c2c30), centre.getX(), centre.getY(), juce::Colour (0xff050505), centre.getRight(), centre.getBottom(), false);
+            g.setGradientFill (cg);
+            g.fillEllipse (centre);
+            g.setColour (juce::Colours::white);
+            g.drawLine ({ tipAt (r * 0.2f), tipAt (r * 0.68f) }, 1.5f);
+            break;
+        }
+        case KnobStyle::chicken:
+        default:
+        {
+            juce::ColourGradient body (juce::Colour (0xff3a3a3e), box.getX(), box.getY(), juce::Colour (0xff0b0b0c), box.getRight(), box.getBottom(), false);
+            g.setGradientFill (body);
+            g.fillEllipse (box);
+            juce::Path p;
+            p.addTriangle (0.0f, -r * 1.15f, -r * 0.32f, 0.0f, r * 0.32f, 0.0f);
+            p.applyTransform (juce::AffineTransform::rotation (angle).translated (c.x, c.y));
+            g.setColour (juce::Colour (0xff1c1c1e));
+            g.fillPath (p);
+            g.setColour (juce::Colour (0xffe8e2d0));
+            g.drawLine ({ c, tipAt (r * 0.95f) }, 1.6f);
+            break;
+        }
+    }
+    g.setColour (juce::Colours::white.withAlpha (0.15f));
     g.drawEllipse (box.reduced (1.0f), 1.0f);
 }
 
@@ -124,23 +170,27 @@ struct Finish
 {
     juce::Colour plate, ink, accent;
     bool meter = false;
+    KnobStyle knob = KnobStyle::chicken;
+    juce::Colour cap { 0xffd23b2b };
 };
 
 Finish finishFor (const ResolvedStep& st, const juce::String& busType)
 {
-    if (busType == "delay")  return { juce::Colour (0xff4a1c1a), juce::Colour (0xfff0e2c8), juce::Colour (0xffe6c35c) };
-    if (busType == "reverb") return { juce::Colour (0xff17283a), juce::Colour (0xffe6ecf2), juce::Colour (0xffe6c35c) };
-    if (busType == "fx")     return { juce::Colour (0xff2a1f33), juce::Colour (0xffeee6f4), juce::Colour (0xffe6c35c) };
+    const juce::Colour white (0xfff4f4f2), black (0xff141416);
+    if (busType == "delay")  return { juce::Colour (0xff2453a6), white, juce::Colour (0xfff2c94c), false, KnobStyle::chicken };            // royal-blue delay
+    if (busType == "reverb") return { juce::Colour (0xffcfd1cf), black, juce::Colour (0xff2f4a8a), false, KnobStyle::blackCap, juce::Colour (0xff3b6fd1) };
+    if (busType == "fx")     return { juce::Colour (0xff2b2540), white, juce::Colour (0xffc7b8f0), false, KnobStyle::silver };
 
-    if (st.slot == "comp1")      return { juce::Colour (0xff111113), juce::Colour (0xffe9e6dc), juce::Colour (0xffc9a227), true };
-    if (st.slot == "comp2")      return { juce::Colour (0xffbdb9ae), juce::Colour (0xff1d1b17), juce::Colour (0xff7a2a1c), true };
-    if (st.slot == "saturation") return { juce::Colour (0xffd8ccad), juce::Colour (0xff2a2116), juce::Colour (0xff7a2a1c), true };
-    if (st.slot == "cleanupEq" || st.slot == "toneEq" || st.slot == "utility")
-                                 return { juce::Colour (0xff35485a), juce::Colour (0xffeef2f5), juce::Colour (0xffe6c35c) };
-    if (st.slot == "deesser")    return { juce::Colour (0xff23262b), juce::Colour (0xffe9e6dc), juce::Colour (0xffc9a227) };
-    if (st.slot == "air")        return { juce::Colour (0xff3a2f24), juce::Colour (0xfff1e6d2), juce::Colour (0xffe6c35c) };
-    if (st.slot == "tune")       return { juce::Colour (0xff1b1d22), juce::Colour (0xffe9e6dc), juce::Colour (0xff3fd0c0) };
-    return { juce::Colour (0xff26232b), juce::Colour (0xffe9e6dc), juce::Colour (0xffc9a227) };
+    if (st.slot == "comp1")      return { black, juce::Colour (0xffeee8d8), juce::Colour (0xffe0a040), true, KnobStyle::cream };          // black FET, ivory knobs
+    if (st.slot == "comp2")      return { juce::Colour (0xffe4e4e0), black, juce::Colour (0xffc0392b), true, KnobStyle::blackCap };       // silver-white leveler
+    if (st.slot == "saturation") return { juce::Colour (0xffdc6a24), black, juce::Colour (0xfff6f1e6), true, KnobStyle::chicken };        // orange
+    if (st.slot == "cleanupEq")  return { juce::Colour (0xff2b62a6), white, juce::Colour (0xffffd23f), false, KnobStyle::blackCap, juce::Colour (0xffffc928) };
+    if (st.slot == "toneEq")     return { juce::Colour (0xff1c2d63), juce::Colour (0xffe9edf5), juce::Colour (0xffc9d3ea), false, KnobStyle::silver };   // navy
+    if (st.slot == "utility")    return { juce::Colour (0xff3c3f44), white, juce::Colour (0xffb8c4cc), false, KnobStyle::silver };
+    if (st.slot == "deesser")    return { juce::Colour (0xff5d6166), white, juce::Colour (0xff9fe0d0), false, KnobStyle::silver };
+    if (st.slot == "air")        return { juce::Colour (0xffeae4d2), juce::Colour (0xff222222), juce::Colour (0xffb0302a), false, KnobStyle::blackCap };
+    if (st.slot == "tune")       return { juce::Colour (0xff17181b), white, juce::Colour (0xff3fd0c0), false, KnobStyle::silver };
+    return { juce::Colour (0xff2a2b2f), white, juce::Colour (0xffc9a227), false, KnobStyle::silver };
 }
 } // namespace
 
@@ -198,7 +248,7 @@ void RackView::layoutUnits (int width)
             y += unitH + gap;
         }
     }
-    y += 6 + capH;
+    y += 6 + capH + feetH;
 
     for (auto& u : units)
         u.valuesButton = { u.bounds.getRight() - 26 - 64, u.bounds.getBottom() - 26, 60, 18 };
@@ -210,99 +260,109 @@ void RackView::layoutUnits (int width)
 //==============================================================================
 void RackView::paintCase (juce::Graphics& g)
 {
-    const int W = getWidth(), H = getHeight();
+    const int W = getWidth(), H = getHeight() - feetH;
 
-    // the inside of the rack: deep black with a warm studio light falling from above
-    g.setColour (juce::Colour (0xff060606));
+    // inside of the cabinet
+    g.setColour (juce::Colour (0xff0b0b0b));
     g.fillRect (cheekW, capH, W - 2 * cheekW, H - 2 * capH);
 
-    // rack rails with tapped holes
+    // black rack rails with tapped holes
     for (auto rx : { cheekW, W - cheekW - railW })
     {
-        juce::ColourGradient rail (juce::Colour (0xff2a2a2d), (float) rx, 0, juce::Colour (0xff111113), (float) (rx + railW), 0, false);
+        juce::ColourGradient rail (juce::Colour (0xff222224), (float) rx, 0, juce::Colour (0xff0d0d0e), (float) (rx + railW), 0, false);
         g.setGradientFill (rail);
         g.fillRect (rx, capH, railW, H - 2 * capH);
         g.setColour (juce::Colours::black);
         for (int y = capH + 8; y < H - capH; y += 15)
-            g.fillRoundedRectangle ((float) rx + 5.0f, (float) y, 6.0f, 8.0f, 2.0f);
+            g.fillEllipse ((float) rx + 5.0f, (float) y, 6.0f, 6.0f);
     }
 
-    // walnut cheeks + caps (cached; rendered at the component's current size)
-    if (! woodCache.isValid() || woodCache.getHeight() != H || woodCache.getWidth() != W)
+    // birch-ply cabinet (cached)
+    if (! woodCache.isValid() || woodCache.getHeight() != getHeight() || woodCache.getWidth() != W)
     {
-        woodCache = juce::Image (juce::Image::ARGB, W, H, true);
+        woodCache = juce::Image (juce::Image::ARGB, W, getHeight(), true);
         juce::Graphics wg (woodCache);
-        auto cheek = renderWalnut (cheekW, H, true, 7);
-        auto cap = renderWalnut (W, capH, false, 11);
-        wg.drawImageAt (cheek, 0, 0);
-        wg.drawImageAt (renderWalnut (cheekW, H, true, 23), W - cheekW, 0);
-        wg.drawImageAt (cap, 0, 0);
-        wg.drawImageAt (renderWalnut (W, capH, false, 31), 0, H - capH);
 
-        // varnish sheen + rounded wood edges
-        for (auto cx : { 0, W - cheekW })
-        {
-            juce::ColourGradient sheen (juce::Colours::white.withAlpha (0.16f), (float) cx, 0, juce::Colours::black.withAlpha (0.35f), (float) (cx + cheekW), 0, false);
-            sheen.addColour (0.35, juce::Colours::white.withAlpha (0.05f));
-            wg.setGradientFill (sheen);
-            wg.fillRect (cx, 0, cheekW, H);
-        }
+        // rubber feet
+        wg.setColour (juce::Colour (0xff0e0e0e));
+        for (auto fx : { 18, W - 18 - 34 })
+            wg.fillRoundedRectangle ((float) fx, (float) H - 2.0f, 34.0f, (float) feetH + 2.0f, 3.0f);
+
+        // side panels and top/bottom boards: birch faces with the ply laminations on the outer edge
+        const int ply = 7;
+        wg.drawImageAt (Booth::renderPlywood (cheekW, H - 2 * capH, true, 7), 0, capH);
+        wg.drawImageAt (Booth::renderPlywood (cheekW, H - 2 * capH, true, 23), W - cheekW, capH);
+        Booth::drawPlyEdge (wg, { 0.0f, (float) capH, (float) ply, (float) (H - 2 * capH) }, true);
+        Booth::drawPlyEdge (wg, { (float) (W - ply), (float) capH, (float) ply, (float) (H - 2 * capH) }, true);
         for (auto cy : { 0, H - capH })
         {
-            juce::ColourGradient sheen (juce::Colours::white.withAlpha (0.14f), 0, (float) cy, juce::Colours::black.withAlpha (0.4f), 0, (float) (cy + capH), false);
+            wg.drawImageAt (Booth::renderPlywood (W, capH, false, 11 + cy), 0, cy);
+            Booth::drawPlyEdge (wg, { 0.0f, (float) (cy == 0 ? 0 : H - ply), (float) W, (float) ply }, false);
+            juce::ColourGradient sheen (juce::Colours::white.withAlpha (0.12f), 0, (float) cy, juce::Colours::black.withAlpha (0.18f), 0, (float) (cy + capH), false);
             wg.setGradientFill (sheen);
             wg.fillRect (0, cy, W, capH);
+            wg.setColour (juce::Colours::black.withAlpha (0.35f));
+            wg.drawHorizontalLine (cy + capH - 1, 0.0f, (float) W);
         }
-        wg.setColour (juce::Colours::black.withAlpha (0.6f));
+        for (auto cx : { 0, W - cheekW })
+        {
+            juce::ColourGradient sheen (juce::Colours::white.withAlpha (0.10f), (float) cx, 0, juce::Colours::black.withAlpha (0.22f), (float) (cx + cheekW), 0, false);
+            wg.setGradientFill (sheen);
+            wg.fillRect (cx, capH, cheekW, H - 2 * capH);
+        }
+
+        // shadow where the boards meet the opening
+        wg.setColour (juce::Colours::black.withAlpha (0.55f));
         wg.drawRect (cheekW - 1, capH - 1, W - 2 * cheekW + 2, H - 2 * capH + 2, 2);
 
-        // brass corner caps
-        for (auto p : { juce::Point<int> (0, 0), { W - cheekW, 0 }, { 0, H - capH }, { W - cheekW, H - capH } })
-        {
-            juce::ColourGradient brass (juce::Colour (0xffe2c47a), (float) p.x, (float) p.y, juce::Colour (0xff6d5321), (float) (p.x + cheekW), (float) (p.y + capH), false);
-            wg.setGradientFill (brass);
-            wg.fillRoundedRectangle ((float) p.x + 2.0f, (float) p.y + 2.0f, (float) cheekW - 4.0f, (float) capH - 4.0f, 3.0f);
-            drawScrew (wg, { (float) p.x + cheekW * 0.5f, (float) p.y + capH * 0.5f }, 3.0f, true);
-        }
-
-        // engraved brand plate on the top cap
-        auto plate = juce::Rectangle<float> ((float) W * 0.5f - 110.0f, 3.0f, 220.0f, (float) capH - 6.0f);
-        juce::ColourGradient brass (juce::Colour (0xffe9cf86), plate.getX(), plate.getY(), juce::Colour (0xff8a6a2a), plate.getX(), plate.getBottom(), false);
-        wg.setGradientFill (brass);
-        wg.fillRoundedRectangle (plate, 3.0f);
-        wg.setColour (juce::Colour (0xff3a2a10));
-        wg.setFont (juce::Font (juce::FontOptions (10.5f, juce::Font::bold)));
-        wg.drawText ("DEAD GOLD  STUDIO RACK", plate, juce::Justification::centred);
+        // small aluminium maker's badge on the top board
+        auto badge = juce::Rectangle<float> ((float) W * 0.5f - 74.0f, 4.0f, 148.0f, (float) capH - 8.0f);
+        juce::ColourGradient al (juce::Colour (0xffe9eaeb), badge.getX(), badge.getY(), juce::Colour (0xff9a9da2), badge.getX(), badge.getBottom(), false);
+        wg.setGradientFill (al);
+        wg.fillRoundedRectangle (badge, 2.0f);
+        wg.setColour (juce::Colours::black.withAlpha (0.4f));
+        wg.drawRoundedRectangle (badge, 2.0f, 0.8f);
+        wg.setColour (juce::Colour (0xff1a1a1a));
+        wg.setFont (juce::Font (juce::FontOptions (9.5f, juce::Font::bold)));
+        wg.drawText ("DEAD GOLD  STUDIO RACK", badge, juce::Justification::centred);
     }
     g.drawImageAt (woodCache, 0, 0);
 
-    // warm overhead light across the whole rack
-    juce::ColourGradient light (juce::Colour (0x22ffd48a), (float) W * 0.5f, 0.0f, juce::Colour (0x00000000), (float) W * 0.5f, (float) juce::jmin (H, 700), false);
+    // soft room light from above
+    juce::ColourGradient light (juce::Colour (0x18fff0d0), (float) W * 0.5f, 0.0f, juce::Colour (0x00000000), (float) W * 0.5f, (float) juce::jmin (H, 600), false);
     g.setGradientFill (light);
-    g.fillRect (cheekW, capH, W - 2 * cheekW, juce::jmin (H, 700));
+    g.fillRect (cheekW, capH, W - 2 * cheekW, juce::jmin (H, 600));
 }
 
 void RackView::paintHeader (juce::Graphics& g, const Header& h) const
 {
-    // a blank 1U panel with an engraved brass plate
+    // perforated 1U vent panel with a silkscreened label
     auto r = h.bounds.toFloat();
-    juce::ColourGradient blank (juce::Colour (0xff1d1d20), r.getX(), r.getY(), juce::Colour (0xff0f0f11), r.getX(), r.getBottom(), false);
-    g.setGradientFill (blank);
+    g.setColour (juce::Colour (0xff151517));
     g.fillRect (r);
     g.setColour (juce::Colours::white.withAlpha (0.08f));
     g.drawHorizontalLine ((int) r.getY(), r.getX(), r.getRight());
     for (auto sx : { r.getX() + 9.0f, r.getRight() - 9.0f })
-        drawScrew (g, { sx, r.getCentreY() }, 3.6f, false);
+        drawScrew (g, { sx, r.getCentreY() }, 3.4f, true);
 
-    auto plate = r.reduced (26.0f, 7.0f);
-    juce::ColourGradient brass (juce::Colour (0xffe9cf86), plate.getX(), plate.getY(), juce::Colour (0xff8a6a2a), plate.getX(), plate.getBottom(), false);
-    g.setGradientFill (brass);
-    g.fillRoundedRectangle (plate, 2.5f);
-    g.setColour (juce::Colours::black.withAlpha (0.35f));
-    g.drawRoundedRectangle (plate, 2.5f, 1.0f);
-    g.setColour (juce::Colour (0xff35260c));
+    juce::GlyphArrangement ga;
+    ga.addLineOfText (juce::Font (juce::FontOptions (11.0f, juce::Font::bold)), h.text, 0.0f, 0.0f);
+    const float labelW = ga.getBoundingBox (0, -1, true).getWidth() + 24.0f;
+    auto label = juce::Rectangle<float> (r.getX() + 24.0f, r.getY() + 5.0f, labelW, r.getHeight() - 10.0f);
+
+    auto vent = juce::Rectangle<float> (label.getRight() + 8.0f, r.getY() + 6.0f, r.getRight() - 24.0f - label.getRight() - 8.0f, r.getHeight() - 12.0f);
+    for (float y = vent.getY() + 2.0f; y < vent.getBottom() - 2.0f; y += 5.0f)
+        for (float x = vent.getX() + (std::fmod (y, 10.0f) < 5.0f ? 0.0f : 2.5f); x < vent.getRight() - 3.0f; x += 5.0f)
+        {
+            g.setColour (juce::Colour (0xff030303));
+            g.fillEllipse (x, y, 3.0f, 3.0f);
+            g.setColour (juce::Colours::white.withAlpha (0.06f));
+            g.drawLine (x + 0.5f, y + 3.2f, x + 2.5f, y + 3.2f, 0.5f);
+        }
+
+    g.setColour (juce::Colour (0xffeeeeea));
     g.setFont (juce::Font (juce::FontOptions (11.0f, juce::Font::bold)));
-    g.drawText (h.text, plate.reduced (10.0f, 0.0f), juce::Justification::centredLeft, true);
+    g.drawText (h.text, label, juce::Justification::centredLeft, true);
 }
 
 void RackView::paintUnit (juce::Graphics& g, const Unit& u, bool hovered) const
@@ -319,18 +379,18 @@ void RackView::paintUnit (juce::Graphics& g, const Unit& u, bool hovered) const
     juce::ColourGradient plate (f.plate.brighter (0.12f), r.getX(), r.getY(), f.plate.darker (0.25f), r.getX(), r.getBottom(), false);
     g.setGradientFill (plate);
     g.fillRect (r);
-    g.setColour ((f.plate.getPerceivedBrightness() > 0.5f ? juce::Colours::black : juce::Colours::white).withAlpha (0.025f));
-    for (float y = r.getY() + 2.0f; y < r.getBottom(); y += 2.0f)
+    g.setColour ((f.plate.getPerceivedBrightness() > 0.5f ? juce::Colours::black : juce::Colours::white).withAlpha (0.012f));
+    for (float y = r.getY() + 3.0f; y < r.getBottom(); y += 3.0f)
         g.drawHorizontalLine ((int) y, r.getX(), r.getRight());
     g.setColour (juce::Colours::white.withAlpha (0.18f));
     g.drawHorizontalLine ((int) r.getY(), r.getX(), r.getRight());
     g.setColour (juce::Colours::black.withAlpha (0.55f));
     g.drawHorizontalLine ((int) r.getBottom() - 1, r.getX(), r.getRight());
 
-    // ears: brass screws into the rails
+    // ears: black screws with nylon washers into the rails
     for (auto sx : { r.getX() + 9.0f, r.getRight() - 9.0f })
         for (auto sy : { r.getY() + 14.0f, r.getBottom() - 14.0f })
-            drawScrew (g, { sx, sy }, 4.0f, true);
+            drawScrew (g, { sx, sy }, 3.8f, true);
 
     auto inner = u.bounds.reduced (24, 9);
 
@@ -373,7 +433,7 @@ void RackView::paintUnit (juce::Graphics& g, const Unit& u, bool hovered) const
     }
 
     // amber backlit displays for the first settings
-    auto knobArea = inner.removeFromRight (inner.getWidth() > 330 ? 64 : 0);
+    auto knobArea = inner.removeFromRight (inner.getWidth() > 200 ? 68 : 0);
     const int maxReadouts = juce::jlimit (0, 3, inner.getWidth() / 86);
     const int cw = maxReadouts > 0 ? inner.getWidth() / maxReadouts : 0;
     for (int i = 0; i < maxReadouts && i < (int) u.step.settings.size(); ++i)
@@ -396,18 +456,24 @@ void RackView::paintUnit (juce::Graphics& g, const Unit& u, bool hovered) const
         g.drawFittedText (value, lcd.toNearestInt().reduced (6, 2), juce::Justification::centredLeft, 2, 0.75f);
     }
 
-    // decorative chicken-head knobs
+    // front-panel knobs in the gear's own style
     if (! knobArea.isEmpty())
     {
-        drawKnob (g, { (float) knobArea.getX() + 18.0f, (float) knobArea.getY() + 20.0f }, 11.0f, -1.2f + 2.4f * seed);
-        drawKnob (g, { (float) knobArea.getX() + 46.0f, (float) knobArea.getY() + 20.0f }, 11.0f, -0.6f + 1.8f * (1.0f - seed));
+        const float kr = f.knob == KnobStyle::cream ? 13.0f : 11.0f;
+        drawKnob (g, { (float) knobArea.getX() + 18.0f, (float) knobArea.getY() + 20.0f }, kr, -1.2f + 2.4f * seed, f.knob, f.cap);
+        drawKnob (g, { (float) knobArea.getX() + 47.0f, (float) knobArea.getY() + 20.0f }, kr, -0.6f + 1.8f * (1.0f - seed), f.knob,
+                  f.knob == KnobStyle::blackCap ? f.cap.withRotatedHue (0.12f) : f.cap);
+        g.setColour (f.ink.withAlpha (0.6f));
+        g.setFont (juce::Font (juce::FontOptions (7.5f, juce::Font::bold)));
+        g.drawText ("INPUT", juce::Rectangle<float> ((float) knobArea.getX() + 4.0f, (float) knobArea.getY() + 36.0f, 28.0f, 10.0f), juce::Justification::centred);
+        g.drawText ("OUTPUT", juce::Rectangle<float> ((float) knobArea.getX() + 32.0f, (float) knobArea.getY() + 36.0f, 30.0f, 10.0f), juce::Justification::centred);
     }
 
     // VALUES button (numbers), engraved
     auto vb = u.valuesButton.toFloat();
-    g.setColour (juce::Colours::black.withAlpha (0.45f));
+    g.setColour (juce::Colours::black.withAlpha (f.plate.getPerceivedBrightness() > 0.5f ? 0.8f : 0.45f));
     g.fillRoundedRectangle (vb, 3.0f);
-    g.setColour (f.accent.withAlpha (0.9f));
+    g.setColour (f.plate.getPerceivedBrightness() > 0.5f ? juce::Colour (0xffeeeeea) : f.accent.withAlpha (0.9f));
     g.drawRoundedRectangle (vb, 3.0f, 1.0f);
     g.setFont (juce::Font (juce::FontOptions (9.0f, juce::Font::bold)));
     g.drawText ("VALUES", vb, juce::Justification::centred);

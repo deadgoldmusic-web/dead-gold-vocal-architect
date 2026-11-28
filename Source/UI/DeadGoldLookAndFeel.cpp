@@ -217,6 +217,56 @@ void DeadGoldLookAndFeel::drawPopupMenuBackground (juce::Graphics& g, int w, int
 //==============================================================================
 namespace Booth
 {
+juce::Image renderPlywood (int w, int h, bool grainVertical, int seed)
+{
+    juce::Image img (juce::Image::RGB, juce::jmax (1, w), juce::jmax (1, h), false);
+    juce::Image::BitmapData bd (img, juce::Image::BitmapData::writeOnly);
+    juce::Random rnd (seed);
+    const float p1 = rnd.nextFloat() * 6.28f, p2 = rnd.nextFloat() * 6.28f, p3 = rnd.nextFloat() * 6.28f;
+
+    for (int y = 0; y < h; ++y)
+        for (int x = 0; x < w; ++x)
+        {
+            const float a = (float) (grainVertical ? x : y);   // across the grain
+            const float b = (float) (grainVertical ? y : x);   // along the grain
+            const float wob = 2.2f * std::sin (b * 0.009f + p1) + 0.9f * std::sin (b * 0.031f + p2);
+            const float streak = std::sin ((a + wob) * 0.9f + p3) * 0.5f + std::sin ((a + wob) * 0.23f) * 0.5f;
+            const float fine = std::sin ((a + wob * 0.4f) * 3.1f);
+            float t = 0.55f + 0.18f * streak + 0.05f * fine;
+            // birch / maple: pale honey with soft streaks
+            auto c = juce::Colour (0xffc79a5e).interpolatedWith (juce::Colour (0xffe6c99a), juce::jlimit (0.0f, 1.0f, t));
+            if (((x * 73856093) ^ (y * 19349663)) % 151 == 0)
+                c = c.darker (0.12f);
+            bd.setPixelColour (x, y, c);
+        }
+    return img;
+}
+
+void drawPlyEdge (juce::Graphics& g, juce::Rectangle<float> r, bool layersVertical)
+{
+    g.setColour (juce::Colour (0xffe2c591));
+    g.fillRect (r);
+    const float span = layersVertical ? r.getWidth() : r.getHeight();
+    const int layers = juce::jmax (3, (int) (span / 2.6f));
+    for (int i = 0; i < layers; ++i)
+    {
+        const float t0 = (float) i / (float) layers, t1 = (float) (i + 1) / (float) layers;
+        auto c = (i % 2 == 0) ? juce::Colour (0xffe6cc9a) : juce::Colour (0xffd2ad74);
+        if (i % 5 == 2) c = juce::Colour (0xffc49d64);
+        g.setColour (c);
+        if (layersVertical)
+            g.fillRect (r.getX() + span * t0, r.getY(), span * (t1 - t0) * 0.92f, r.getHeight());
+        else
+            g.fillRect (r.getX(), r.getY() + span * t0, r.getWidth(), span * (t1 - t0) * 0.92f);
+    }
+    // rounded-over edge: light on the near corner, shade on the far one
+    juce::ColourGradient shade (juce::Colours::white.withAlpha (0.18f), r.getX(), r.getY(),
+                                juce::Colours::black.withAlpha (0.18f), layersVertical ? r.getRight() : r.getX(),
+                                layersVertical ? r.getY() : r.getBottom(), false);
+    g.setGradientFill (shade);
+    g.fillRect (r);
+}
+
 juce::Image renderFoam (juce::Point<int> size, float scale)
 {
     const int w = juce::jmax (1, (int) (size.x * scale)), h = juce::jmax (1, (int) (size.y * scale));

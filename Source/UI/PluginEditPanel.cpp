@@ -13,8 +13,24 @@ namespace Console
     const juce::Colour led      { 0xffffb347 };
     const juce::Colour tick     { 0xffcfd2d6 };
 
-    /** Brushed gunmetal plate with bevelled edges and corner screws. */
-    static juce::Image renderPlate (int w, int h, float scale)
+    /** 500-series module faces, like a mixed lunchbox. */
+    struct Face { juce::Colour plate, ink, accent; };
+    static Face faceFor (int index)
+    {
+        static const Face faces[] = {
+            { juce::Colour (0xff161618), juce::Colour (0xfff2efe6), juce::Colour (0xffe6b84a) },   // black
+            { juce::Colour (0xff2b62a6), juce::Colour (0xfff4f4f2), juce::Colour (0xffffd23f) },   // API-style blue
+            { juce::Colour (0xffe9e3d0), juce::Colour (0xff1e1d1a), juce::Colour (0xffb0302a) },   // cream
+            { juce::Colour (0xff1c2d63), juce::Colour (0xffe9edf5), juce::Colour (0xffc9d3ea) },   // navy
+            { juce::Colour (0xffd6d8d6), juce::Colour (0xff151515), juce::Colour (0xff2f4a8a) },   // silver
+            { juce::Colour (0xffdc6a24), juce::Colour (0xff121212), juce::Colour (0xfff6f1e6) },   // orange
+            { juce::Colour (0xff5d6166), juce::Colour (0xfff4f4f2), juce::Colour (0xff9fe0d0) },   // grey
+        };
+        return faces[(size_t) juce::jmax (0, index) % (sizeof (faces) / sizeof (faces[0]))];
+    }
+
+    /** Painted steel faceplate with bevelled edges and black rack screws. */
+    static juce::Image renderPlate (int w, int h, float scale, juce::Colour paint)
     {
         const int pw = juce::jmax (1, juce::roundToInt ((float) w * scale)), ph = juce::jmax (1, juce::roundToInt ((float) h * scale));
         juce::Image img (juce::Image::ARGB, pw, ph, true);
@@ -22,39 +38,39 @@ namespace Console
         g.addTransform (juce::AffineTransform::scale (scale));
         auto r = juce::Rectangle<float> (0.0f, 0.0f, (float) w, (float) h);
 
-        juce::ColourGradient base (juce::Colour (0xff4a4d53), 0.0f, 0.0f, juce::Colour (0xff2a2c30), 0.0f, (float) h, false);
-        base.addColour (0.5, juce::Colour (0xff3a3d42));
+        juce::ColourGradient base (paint.brighter (0.10f), 0.0f, 0.0f, paint.darker (0.22f), 0.0f, (float) h, false);
         g.setGradientFill (base);
-        g.fillRoundedRectangle (r, 4.0f);
+        g.fillRoundedRectangle (r, 2.5f);
 
-        juce::Random rng (w * 131 + h);           // brushed grain, stable per size
-        for (float y = 1.0f; y < (float) h - 1.0f; y += 1.0f)
+        juce::Random rng (w * 131 + h);           // fine powder-coat speckle
+        const auto speck = paint.getPerceivedBrightness() > 0.5f ? juce::Colours::black : juce::Colours::white;
+        for (int k = 0; k < w * h / 40; ++k)
         {
-            g.setColour ((rng.nextBool() ? juce::Colours::white : juce::Colours::black).withAlpha (0.015f + rng.nextFloat() * 0.035f));
-            g.drawHorizontalLine ((int) y, 2.0f, (float) w - 2.0f);
+            g.setColour (speck.withAlpha (0.03f + rng.nextFloat() * 0.03f));
+            g.fillRect ((float) rng.nextInt (juce::jmax (1, w)), (float) rng.nextInt (juce::jmax (1, h)), 1.0f, 1.0f);
         }
 
-        g.setColour (juce::Colours::white.withAlpha (0.22f));     // bevel
-        g.drawLine (3.0f, 0.8f, (float) w - 3.0f, 0.8f, 1.2f);
-        g.drawLine (0.8f, 3.0f, 0.8f, (float) h - 3.0f, 1.0f);
-        g.setColour (juce::Colours::black.withAlpha (0.7f));
-        g.drawLine (3.0f, (float) h - 0.8f, (float) w - 3.0f, (float) h - 0.8f, 1.4f);
-        g.drawLine ((float) w - 0.8f, 3.0f, (float) w - 0.8f, (float) h - 3.0f, 1.2f);
+        g.setColour (juce::Colours::white.withAlpha (0.25f));     // bevel
+        g.drawLine (2.0f, 0.8f, (float) w - 2.0f, 0.8f, 1.0f);
+        g.drawLine (0.8f, 2.0f, 0.8f, (float) h - 2.0f, 1.0f);
+        g.setColour (juce::Colours::black.withAlpha (0.75f));
+        g.drawLine (2.0f, (float) h - 0.8f, (float) w - 2.0f, (float) h - 0.8f, 1.4f);
+        g.drawLine ((float) w - 0.8f, 2.0f, (float) w - 0.8f, (float) h - 2.0f, 1.4f);
 
         auto screw = [&g] (float cx, float cy)
         {
-            juce::ColourGradient sg (juce::Colour (0xffd9dcdf), cx - 3.0f, cy - 3.0f, juce::Colour (0xff55585d), cx + 3.0f, cy + 3.0f, false);
+            g.setColour (juce::Colour (0xff1a1a1a));
+            g.fillEllipse (cx - 5.0f, cy - 5.0f, 10.0f, 10.0f);
+            juce::ColourGradient sg (juce::Colour (0xff4a4a4e), cx - 3.0f, cy - 3.0f, juce::Colour (0xff070707), cx + 3.0f, cy + 3.0f, false);
             g.setGradientFill (sg);
-            g.fillEllipse (cx - 4.0f, cy - 4.0f, 8.0f, 8.0f);
-            g.setColour (juce::Colours::black.withAlpha (0.6f));
-            g.drawEllipse (cx - 4.0f, cy - 4.0f, 8.0f, 8.0f, 0.7f);
-            g.drawLine (cx - 2.6f, cy - 2.6f, cx + 2.6f, cy + 2.6f, 1.1f);
-            g.drawLine (cx - 2.6f, cy + 2.6f, cx + 2.6f, cy - 2.6f, 1.1f);
+            g.fillEllipse (cx - 3.6f, cy - 3.6f, 7.2f, 7.2f);
+            g.setColour (juce::Colours::black);
+            g.fillEllipse (cx - 1.5f, cy - 1.5f, 3.0f, 3.0f);
+            g.setColour (juce::Colours::white.withAlpha (0.2f));
+            g.drawEllipse (cx - 3.6f, cy - 3.6f, 7.2f, 7.2f, 0.6f);
         };
-        screw (8.0f, 8.0f);
-        screw ((float) w - 8.0f, 8.0f);
-        screw (8.0f, (float) h - 8.0f);
-        screw ((float) w - 8.0f, (float) h - 8.0f);
+        screw ((float) w * 0.5f, 8.0f);
+        screw ((float) w * 0.5f, (float) h - 8.0f);
         return img;
     }
 
@@ -107,8 +123,8 @@ public:
 class PluginEditPanel::SettingRow : public juce::Component
 {
 public:
-    SettingRow (const juce::String& settingName, const juce::String& label, const juce::String& value, bool edited)
-        : name (settingName), label (label), original (value), current (value), isEdited (edited)
+    SettingRow (const juce::String& settingName, const juce::String& labelText, const juce::String& value, bool edited, int faceIndex)
+        : name (settingName), label (labelText), original (value), current (value), isEdited (edited), face (Console::faceFor (faceIndex))
     {
         modeButton.setButtonText ("Aa");
         modeButton.setTooltip ("Type the value instead of using faders");
@@ -139,7 +155,7 @@ public:
     void resized() override
     {
         plate = {};
-        auto r = getLocalBounds().reduced (framePad, framePad + 6);
+        auto r = getLocalBounds().reduced (framePad, framePad + 12);
         auto head = r.removeFromTop (26);
         modeButton.setBounds (head.removeFromRight (26).reduced (1, 3));
         nameArea = head.withTrimmedRight (2);
@@ -180,28 +196,30 @@ public:
     void paint (juce::Graphics& g) override
     {
         const float scale = g.getInternalContext().getPhysicalPixelScaleFactor();
-        if (! plate.isValid() || plateScale != scale)
+        if (! plate.isValid() || std::abs (plateScale - scale) > 0.001f)
         {
-            plate = Console::renderPlate (getWidth(), getHeight(), scale);
+            plate = Console::renderPlate (getWidth(), getHeight(), scale, face.plate);
             plateScale = scale;
         }
         g.drawImage (plate, getLocalBounds().toFloat());
 
-        // engraved name plate
+        // silkscreened module name with an accent rule
         auto np = nameArea.toFloat();
-        g.setColour (juce::Colour (0xff121214));
-        g.fillRoundedRectangle (np, 3.0f);
-        g.setColour (juce::Colours::white.withAlpha (0.08f));
-        g.drawRoundedRectangle (np.reduced (0.5f), 3.0f, 0.8f);
-        g.setColour (isEdited ? Colours::goldBright : Colours::gold);
-        g.setFont (juce::Font (juce::FontOptions (12.0f, juce::Font::bold)));
-        auto nameText = np.reduced (6.0f, 0.0f);
+        g.setColour (face.ink);
+        g.setFont (juce::Font (juce::FontOptions (12.5f, juce::Font::bold)));
+        auto nameText = np.reduced (4.0f, 0.0f);
         if (isEdited)
         {
-            g.fillEllipse (np.getRight() - 11.0f, np.getCentreY() - 3.0f, 6.0f, 6.0f);
+            g.setColour (Colours::goldBright);
+            g.fillEllipse (np.getRight() - 9.0f, np.getCentreY() - 3.0f, 6.0f, 6.0f);
+            g.setColour (juce::Colours::black.withAlpha (0.6f));
+            g.drawEllipse (np.getRight() - 9.0f, np.getCentreY() - 3.0f, 6.0f, 6.0f, 0.6f);
             nameText.removeFromRight (10.0f);
+            g.setColour (face.ink);
         }
-        g.drawFittedText (label.toUpperCase(), nameText.toNearestInt(), juce::Justification::centredLeft, 1, 0.75f);
+        g.drawFittedText (label.toUpperCase(), nameText.toNearestInt(), juce::Justification::centredLeft, 1, 0.7f);
+        g.setColour (face.accent);
+        g.fillRect (np.getX() + 4.0f, np.getBottom() - 2.0f, np.getWidth() - 8.0f, 2.0f);
 
         for (size_t i = 0; i < faders.size(); ++i)
             paintChannel (g, faders[i], tokens[i]);
@@ -266,14 +284,14 @@ private:
         {
             const float y = bottom - (bottom - top) * (float) k / (float) ticks;
             const bool major = k % 5 == 0;
-            g.setColour (Console::tick.withAlpha (major ? 0.8f : 0.4f));
+            g.setColour (face.ink.withAlpha (major ? 0.75f : 0.38f));
             g.drawLine (slotX - (major ? 14.0f : 10.0f), y, slotX - 6.0f, y, 1.0f);
             g.drawLine (slotX + 6.0f, y, slotX + (major ? 14.0f : 10.0f), y, 1.0f);
         }
         auto labelAt = [&] (double proportion, const juce::String& txt)
         {
             const float y = bottom - (bottom - top) * (float) proportion;
-            g.setColour (Console::tick.withAlpha (0.85f));
+            g.setColour (face.ink.withAlpha (0.85f));
             g.drawText (txt, juce::Rectangle<float> ((float) sb.getX() - 26.0f, y - 6.0f, 30.0f, 12.0f), juce::Justification::centredRight, false);
         };
         if (t.kind == SettingValue::Kind::note)
@@ -444,6 +462,7 @@ private:
     juce::Rectangle<int> nameArea, previewArea;
     juce::Image plate;
     float plateScale = 0.0f;
+    Console::Face face;
 };
 
 //==============================================================================
@@ -493,7 +512,7 @@ void PluginEditPanel::show (const RackUnitRef& r, const ResolvedStep& st, const 
 
     auto addRow = [this] (const juce::String& name, const juce::String& label, const juce::String& value, bool edited)
     {
-        auto* row = rows.add (new SettingRow (name, label, value, edited));
+        auto* row = rows.add (new SettingRow (name, label, value, edited, rows.size() + (int) (step.plugin.hashCode() & 7)));
         row->onCommit = [this] (const juce::String& n, const juce::String& v)
         {
             if (onApply && ! rebuilding)
@@ -526,6 +545,26 @@ void PluginEditPanel::paint (juce::Graphics& g)
     g.fillRoundedRectangle (r, 8.0f);
     g.setColour (Colours::gold);
     g.drawRoundedRectangle (r.reduced (0.5f), 8.0f, 1.2f);
+
+    // 500-series lunchbox: birch-ply case, black rails behind the modules
+    {
+        auto box = viewport.getBounds().toFloat().expanded ((float) lunchboxPad);
+        g.setColour (juce::Colours::black.withAlpha (0.5f));
+        g.fillRoundedRectangle (box.translated (0.0f, 4.0f), 4.0f);
+        const float t = (float) lunchboxPad;
+        Booth::drawPlyEdge (g, box.withWidth (t), true);
+        Booth::drawPlyEdge (g, box.withLeft (box.getRight() - t), true);
+        Booth::drawPlyEdge (g, box.withHeight (t), false);
+        Booth::drawPlyEdge (g, box.withTop (box.getBottom() - t), false);
+        auto inside = box.reduced (t);
+        g.setColour (juce::Colour (0xff0a0a0a));
+        g.fillRect (inside);
+        g.setColour (juce::Colour (0xff1c1c1e));
+        g.fillRect (inside.withHeight (16.0f));
+        g.fillRect (inside.withTop (inside.getBottom() - 16.0f));
+        g.setColour (juce::Colours::black.withAlpha (0.6f));
+        g.drawRect (inside, 1.5f);
+    }
 
     auto head = getLocalBounds().reduced (16, 10).withTrimmedTop (40).removeFromTop (62);
     g.setColour (Colours::gold);
@@ -573,7 +612,7 @@ void PluginEditPanel::resized()
     auto bottom = r.removeFromBottom (36);
     resetButton.setBounds (bottom.removeFromRight (160));
     r.removeFromBottom (8);
-    viewport.setBounds (r);
+    viewport.setBounds (r.reduced (lunchboxPad));
     layoutRows();
 }
 

@@ -28,7 +28,7 @@ struct RackUnitRef
     }
 };
 
-/** The vocal rack, drawn as a walnut-cased studio rack: every insert is a
+/** The vocal rack, drawn as a birch-ply studio rack cabinet: every insert is a
     rack unit in chain order, followed by each send bus.
 
     Click a unit to open the real plugin (Host Mode) with the recipe applied;
@@ -50,7 +50,7 @@ public:
     void mouseExit (const juce::MouseEvent&) override { hover = -1; repaint(); }
     void mouseUp (const juce::MouseEvent&) override;
 
-    static constexpr int unitH = 86, headerH = 34, gap = 3, cheekW = 30, capH = 22, railW = 16;
+    static constexpr int unitH = 86, headerH = 34, gap = 3, cheekW = 26, capH = 26, railW = 16, feetH = 8;
 
 private:
     struct Unit

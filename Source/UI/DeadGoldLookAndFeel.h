@@ -52,6 +52,10 @@ namespace Booth
     void drawOnAirLight (juce::Graphics&, juce::Rectangle<float> area, bool lit, const juce::String& label);
     /** Dark glass panel with a thin gold edge. */
     void drawGlassPanel (juce::Graphics&, juce::Rectangle<float> area, const juce::String& title = {});
+    /** Light birch plywood face (grain along `grainVertical`); cache the result. */
+    juce::Image renderPlywood (int w, int h, bool grainVertical, int seed);
+    /** The cut edge of a plywood board: thin laminations running along the board. */
+    void drawPlyEdge (juce::Graphics&, juce::Rectangle<float> area, bool layersVertical);
 }
 
 /** Cover art for a style. A user image in the Artwork folder wins (shown in

@@ -41,6 +41,7 @@ private:
     ResolvedStep step;
     juce::String sendLevel;
     bool rebuilding = false;
+    static constexpr int lunchboxPad = 14;
     juce::OwnedArray<SettingRow> rows;
 
     juce::Component rowHolder;
