@@ -3,6 +3,7 @@ name: Build plugins
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
@@ -71,3 +72,32 @@ jobs:
           name: ${{ matrix.artifact }}
           path: ${{ matrix.artifact }}.zip
           if-no-files-found: error
+
+  release:
+    name: Publish release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: Dead Gold Vocal Architect ${{ github.ref_name }}
+          files: dist/*.zip
+          body: |
+            **Mac** (Apple Silicon + Intel): download `DeadGoldVocalArchitect-macOS.zip`
+            - Copy `Dead Gold Vocal Architect.vst3` to `~/Library/Audio/Plug-Ins/VST3/`
+            - Copy `Dead Gold Vocal Architect.component` to `~/Library/Audio/Plug-Ins/Components/`
+            - Not yet notarized: if macOS blocks it, run
+              `xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/"Dead Gold Vocal Architect.vst3" ~/Library/Audio/Plug-Ins/Components/"Dead Gold Vocal Architect.component"`
+              then restart your DAW.
+
+            **Windows** (x64): download `DeadGoldVocalArchitect-Windows.zip`
+            - Copy `Dead Gold Vocal Architect.vst3` to `C:\Program Files\Common Files\VST3\` and rescan plugins.
+
+            Host Mode: click **Scan plugins** once to find your Waves / Slate plugins.
