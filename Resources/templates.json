@@ -1656,6 +1656,551 @@
         "Stack 3-4 passes of each harmony with the BG settings. The Doubler adds width, but real passes add the shimmer.",
         "Pop polish check: A/B with a reference at matched loudness. If yours sounds duller, add Fresh Air-style top with the AirEQ, not more compression."
       ]
+    },
+
+    {
+      "id": "emotional-upfront-clean-01",
+      "displayName": "Emotional Upfront Melodic",
+      "inspiredBy": "Polo G",
+      "genreTags": ["Drill", "Melodic Trap"],
+      "vibe": "Clean, upfront and heartfelt over piano or guitar-driven beats. Natural tune, clear presence and controlled dynamics so every word lands, with almost dry FX. Raps and melodic hooks share one honest sound.",
+      "artwork": "emotional-upfront-clean-01.png",
+      "accentColour": "#4F6D8F",
+      "tune": { "speed": 18, "noteTransition": 30, "humanize": 25, "notes": "Natural correction for melodic hooks. On rapped verses, either keep the same settings (it's subtle) or bypass the tuner." },
+      "roles": {
+        "lead": {
+          "level": "0 dB (reference)",
+          "pan": "C",
+          "notes": "Clarity over color. No saturation stage on purpose; the vocal should sound honest and close.",
+          "chain": [
+            { "slot": "tune", "vendor": "Waves", "plugin": "Waves Tune Real-Time", "purpose": "Natural correction", "settings": { "Reference": "A = 440 Hz" } },
+            { "slot": "cleanupEq", "vendor": "Waves", "plugin": "F6", "purpose": "Clean low end and boxiness; dynamic harshness control", "settings": { "Band 1": "HPF 100 Hz, 18 dB/oct", "Band 2": "260 Hz bell, -2.5 dB, Q 1.2", "Band 3": "700 Hz bell, -1.5 dB, Q 2.0", "Band 5": "3 kHz bell, Q 2.0, dynamic: Range -2.5 dB, Attack 3 ms, Release 50 ms" } },
+            { "slot": "comp1", "vendor": "Waves", "plugin": "CLA-76", "purpose": "Peak control that keeps consonant punch", "settings": { "Revision": "Bluey", "Ratio": "4:1", "Attack": "3", "Release": "7", "Input": "4-6 dB GR", "Output": "Match bypass", "Analog": "Off" } },
+            { "slot": "comp2", "vendor": "Waves", "plugin": "CLA-2A", "purpose": "Even leveling across rap and sung parts", "settings": { "Mode": "Compress", "Peak Reduction": "~45 (3 dB GR)", "Gain": "Make up", "Analog": "Off" } },
+            { "slot": "toneEq", "vendor": "Waves", "plugin": "SSL E-Channel", "purpose": "Clear presence and top", "settings": { "EQ Type": "Black (E)", "LF": "Off", "LMF": "Off", "HMF": "3 kHz, +2 dB, Q 1.0", "HF": "10 kHz shelf, +2 dB", "Dynamics": "Bypassed" } },
+            { "slot": "deesser", "vendor": "Waves", "plugin": "Renaissance DeEsser", "purpose": "S control", "settings": { "Frequency": "6.8 kHz", "Mode": "Split", "Filter": "Highpass", "Threshold": "4-5 dB reduction on S", "Range": "-8 dB" } },
+            { "slot": "air", "vendor": "Slate Digital", "plugin": "Fresh Air", "purpose": "Clean clarity", "settings": { "Mid Air": "25%", "High Air": "20%", "Trim": "0 dB" } }
+          ],
+          "sends": {
+            "delay": { "type": "delay", "busName": "Delay - Quiet Quarter", "sendLevel": "-22 dB", "purpose": "Barely-there echo, thrown on phrase endings", "notes": "Automate +6 dB on emotional last words.", "chain": [
+              { "slot": "fx", "vendor": "Waves", "plugin": "H-Delay", "purpose": "Quarter", "settings": { "Sync": "Host", "Delay": "1/4 = {ms:1/4}", "Feedback": "18%", "Mix": "100% wet", "HiPass": "450 Hz", "LoPass": "4 kHz", "Analog": "2", "Ping-Pong": "Off" } } ] },
+            "reverb": { "type": "reverb", "busName": "Reverb - Short Plate", "sendLevel": "-22 dB", "purpose": "Short plate; felt, not heard", "chain": [
+              { "slot": "fx", "vendor": "Waves", "plugin": "RVerb", "purpose": "Plate", "settings": { "Type": "Plate", "Decay": "1.4 s", "Pre-Delay": "1/64 = {ms:1/64}", "Early Reflections": "-10 dB", "Damping": "Medium above 6 kHz", "Dry/Wet": "100% wet" } },
+              { "slot": "utility", "vendor": "Waves", "plugin": "F6", "purpose": "Return EQ", "settings": { "Band 1": "HPF 300 Hz", "Band 6": "LPF 7 kHz" } } ] }
+          }
+        },
+        "doubles": {
+          "level": "-9 dB",
+          "pan": "L90 / R90",
+          "notes": "Hook doubles only; verses stay single for honesty.",
+          "tune": { "speed": 10, "noteTransition": 20, "humanize": 15 },
+          "chain": [
+            { "slot": "tune", "vendor": "Waves", "plugin": "Waves Tune Real-Time", "purpose": "Tighter than lead", "settings": { "Reference": "A = 440 Hz" } },
+            { "slot": "cleanupEq", "vendor": "Waves", "plugin": "F6", "purpose": "More cut", "settings": { "Band 1": "HPF 160 Hz, 18 dB/oct", "Band 2": "280 Hz bell, -4 dB, Q 1.0", "Band 5": "3 kHz bell, Q 2.0, dynamic: Range -4 dB" } },
+            { "slot": "comp1", "vendor": "Waves", "plugin": "CLA-76", "purpose": "Squash", "settings": { "Revision": "Bluey", "Ratio": "8:1", "Attack": "4", "Release": "7", "Input": "6-8 dB GR", "Output": "Match bypass" } },
+            { "slot": "comp2", "vendor": "Waves", "plugin": "CLA-2A", "purpose": "Level", "settings": { "Mode": "Compress", "Peak Reduction": "~55 (4-5 dB GR)", "Gain": "Make up" } },
+            { "slot": "toneEq", "vendor": "Waves", "plugin": "SSL E-Channel", "purpose": "Less presence", "settings": { "EQ Type": "Black (E)", "HMF": "3 kHz, +0.5 dB, Q 1.0", "HF": "10 kHz shelf, 0 dB", "Dynamics": "Bypassed" } },
+            { "slot": "deesser", "vendor": "Waves", "plugin": "Renaissance DeEsser", "purpose": "Hard de-ess", "settings": { "Frequency": "6.5 kHz", "Mode": "Split", "Threshold": "8 dB reduction", "Range": "-12 dB" } },
+            { "slot": "air", "vendor": "Slate Digital", "plugin": "Fresh Air", "purpose": "Low", "settings": { "Mid Air": "10%", "High Air": "5%", "Trim": "0 dB" } }
+          ],
+          "sends": {
+            "delay": { "type": "delay", "busName": "Delay - Quiet Quarter", "sendLevel": "-28 dB", "purpose": "Barely any", "chain": [
+              { "slot": "fx", "vendor": "Waves", "plugin": "H-Delay", "purpose": "Same bus as lead", "settings": { "Sync": "Host", "Delay": "1/4 = {ms:1/4}", "Feedback": "18%", "Mix": "100% wet" } } ] },
+            "reverb": { "type": "reverb", "busName": "Reverb - Short Plate", "sendLevel": "-20 dB", "purpose": "Same plate", "chain": [
+              { "slot": "fx", "vendor": "Waves", "plugin": "RVerb", "purpose": "Same bus as lead", "settings": { "Type": "Plate", "Decay": "1.4 s", "Pre-Delay": "1/64 = {ms:1/64}", "Dry/Wet": "100% wet" } } ] }
+          }
+        },
+        "adlibs": {
+          "level": "-12 dB",
+          "pan": "L40 / R40 (alternate)",
+          "notes": "Sparse, low ad-libs and tags. Lightly filtered.",
+          "chain": [
+            { "slot": "tune", "vendor": "Waves", "plugin": "Waves Tune Real-Time", "purpose": "Same as lead", "settings": { "Reference": "A = 440 Hz" } },
+            { "slot": "cleanupEq", "vendor": "Waves", "plugin": "F6", "purpose": "Low cut", "settings": { "Band 1": "HPF 220 Hz, 18 dB/oct", "Band 2": "350 Hz bell, -3 dB, Q 1.2" } },
+            { "slot": "comp1", "vendor": "Waves", "plugin": "CLA-76", "purpose": "Squash", "settings": { "Revision": "Bluey", "Ratio": "12:1", "Attack": "3", "Release": "7", "Input": "8 dB GR", "Output": "Match bypass" } },
+            { "slot": "comp2", "vendor": "Waves", "plugin": "CLA-2A", "purpose": "Level", "settings": { "Mode": "Compress", "Peak Reduction": "~50 (4 dB GR)", "Gain": "Make up" } },
+            { "slot": "fx", "vendor": "Slate Digital", "plugin": "Infinity EQ", "purpose": "Soft radio band", "settings": { "Band 1": "HPF 450 Hz, 24 dB/oct", "Band 2": "1.5 kHz bell, +2.5 dB, Q 0.8", "Band 3": "LPF 5 kHz, 24 dB/oct" } },
+            { "slot": "toneEq", "vendor": "Waves", "plugin": "SSL E-Channel", "purpose": "Mid focus", "settings": { "EQ Type": "Black (E)", "HMF": "2 kHz, +1.5 dB, Q 1.2", "Dynamics": "Bypassed" } },
+            { "slot": "deesser", "vendor": "Waves", "plugin": "Renaissance DeEsser", "purpose": "S control", "settings": { "Frequency": "6 kHz", "Mode": "Split", "Threshold": "4 dB reduction", "Range": "-8 dB" } },
+            { "slot": "air", "vendor": "Slate Digital", "plugin": "Fresh Air", "purpose": "Low", "settings": { "Mid Air": "5%", "High Air": "0%", "Trim": "0 dB" } }
+          ],
+          "sends": {
+            "delay": { "type": "delay", "busName": "Delay - Adlib Dotted", "sendLevel": "-14 dB", "purpose": "Dotted repeats", "chain": [
+              { "slot": "fx", "vendor": "Waves", "plugin": "H-Delay", "purpose": "Dotted ping-pong", "settings": { "Sync": "Host", "Delay": "1/8D = {ms:1/8D}", "Feedback": "30%", "Mix": "100% wet", "HiPass": "500 Hz", "LoPass": "4 kHz", "Analog": "2", "Ping-Pong": "On" } } ] },
+            "reverb": { "type": "reverb", "busName": "Reverb - Short Plate", "sendLevel": "-16 dB", "purpose": "More room", "chain": [
+              { "slot": "fx", "vendor": "Waves", "plugin": "RVerb", "purpose": "Same bus as lead", "settings": { "Type": "Plate", "Decay": "1.4 s", "Pre-Delay": "1/64 = {ms:1/64}", "Dry/Wet": "100% wet" } } ] }
+          }
+        },
+        "bgs": {
+          "level": "-12 dB",
+          "pan": "L75 / R75",
+          "notes": "Sad, soft harmonies under the hook.",
+          "tune": { "speed": 8, "noteTransition": 20, "humanize": 10 },
+          "chain": [
+            { "slot": "tune", "vendor": "Waves", "plugin": "Waves Tune Real-Time", "purpose": "Tight stacks", "settings": { "Reference": "A = 440 Hz" } },
+            { "slot": "cleanupEq", "vendor": "Waves", "plugin": "F6", "purpose": "Thin", "settings": { "Band 1": "HPF 190 Hz, 18 dB/oct", "Band 2": "300 Hz bell, -3 dB, Q 1.0", "Band 6": "LPF 9 kHz, 12 dB/oct" } },
+            { "slot": "comp1", "vendor": "Waves", "plugin": "CLA-76", "purpose": "Peak control", "settings": { "Revision": "Bluey", "Ratio": "4:1", "Attack": "3", "Release": "7", "Input": "4 dB GR", "Output": "Match bypass" } },
+            { "slot": "comp2", "vendor": "Waves", "plugin": "CLA-2A", "purpose": "Pad", "settings": { "Mode": "Compress", "Peak Reduction": "~60 (5 dB GR)", "Gain": "Make up" } },
+            { "slot": "toneEq", "vendor": "Waves", "plugin": "SSL E-Channel", "purpose": "Dark", "settings": { "EQ Type": "Brown (G)", "HMF": "3 kHz, -1 dB, Q 1.0", "HF": "9 kHz shelf, -2.5 dB", "Dynamics": "Bypassed" } },
+            { "slot": "deesser", "vendor": "Waves", "plugin": "Renaissance DeEsser", "purpose": "Hard de-ess", "settings": { "Frequency": "6.5 kHz", "Mode": "Wide", "Threshold": "8 dB reduction", "Range": "-12 dB" } },
+            { "slot": "air", "vendor": "Slate Digital", "plugin": "Fresh Air", "purpose": "Off", "settings": { "Mid Air": "0%", "High Air": "5%", "Trim": "0 dB" } }
+          ],
+          "sends": {
+            "delay": { "type": "delay", "busName": "Delay - Quiet Quarter", "sendLevel": "-26 dB", "purpose": "Low", "chain": [
+              { "slot": "fx", "vendor": "Waves", "plugin": "H-Delay", "purpose": "Same bus as lead", "settings": { "Sync": "Host", "Delay": "1/4 = {ms:1/4}", "Feedback": "18%", "Mix": "100% wet" } } ] },
+            "reverb": { "type": "reverb", "busName": "Reverb - BG Hall", "sendLevel": "-12 dB", "purpose": "Hall behind the stacks", "chain": [
+              { "slot": "fx", "vendor": "Waves", "plugin": "H-Reverb", "purpose": "Hall", "settings": { "Reverb Time": "2.2 s", "Pre-Delay": "1/32 = {ms:1/32}", "Damping": "Medium above 5 kHz", "Mix": "100% wet" } } ] },
+            "fx": { "type": "fx", "busName": "FX - Wide Doubler", "sendLevel": "-12 dB", "purpose": "Width", "chain": [
+              { "slot": "fx", "vendor": "Waves", "plugin": "Doubler", "purpose": "Spread", "settings": { "Version": "Doubler2", "Voice 1": "Delay 13 ms, Detune -7 cents, Pan L70", "Voice 2": "Delay 21 ms, Detune +7 cents, Pan R70", "Dry": "Off", "Wet": "0 dB" } } ] }
+          }
+        }
+      },
+      "mixTips": [
+        "This style wins on clarity. If you're tempted to add saturation or more reverb, try raising the SSL HMF 0.5 dB instead.",
+        "Piano and guitar beats sit in the same 1-3 kHz range as the vocal. Dip the beat 1-2 dB at 2.5 kHz rather than over-boosting the vocal.",
+        "Thin voices: add an SSL LF bell at 150 Hz, +1.5 dB. Bassy voices: raise the F6 HPF to 120 Hz and deepen the 260 Hz cut.",
+        "Use the same chain for rapped verses. If the tuner warbles on spoken syllables, bypass it on those sections.",
+        "Throw the quarter delay on two or three emotional line endings per verse. The contrast with the dry vocal is the effect.",
+        "Dark mics (SM7B, RE20): raise Fresh Air to 35/30. Bright LDCs: lower the SSL HF to +1 dB."
+      ]
+    },
+
+    {
+      "id": "raw-rap-punch-01",
+      "displayName": "Raw Rap Punch",
+      "inspiredBy": "Lil Baby",
+      "genreTags": ["Melodic Trap"],
+      "vibe": "Raspy, punchy and dry, with relentless flow and a light layer of tune for melody. Upfront and in your face, mid-forward with compression that brings out every consonant. Almost no ambience on the lead; ad-libs fill the gaps.",
+      "artwork": "raw-rap-punch-01.png",
+      "accentColour": "#C0392B",
+      "tune": { "speed": 15, "noteTransition": 25, "humanize": 20, "notes": "Subtle tune: it adds melody to the flow without obvious artifacts. Raise Speed to 25 if fast syllables start to warble." },
+      "roles": {
+        "lead": {
+          "level": "0 dB (reference)",
+          "pan": "C",
+          "notes": "Mostly rapped, fast flows. Punch and intelligibility come first, so FX stay very low on the lead.",
+          "chain": [
+            { "slot": "tune", "vendor": "Waves", "plugin": "Waves Tune Real-Time", "purpose": "Light melodic tune under the flow", "settings": { "Reference": "A = 440 Hz" } },
+            { "slot": "cleanupEq", "vendor": "Waves", "plugin": "F6", "purpose": "Tight low end and rasp control", "settings": { "Band 1": "HPF 110 Hz, 18 dB/oct", "Band 2": "280 Hz bell, -3 dB, Q 1.2", "Band 3": "600 Hz bell, -1.5 dB, Q 2.0", "Band 5": "3.5 kHz bell, Q 2.5, dynamic: Range -3 dB (rasp spikes)" } },
+            { "slot": "comp1", "vendor": "Waves", "plugin": "CLA-76", "purpose": "Punchy FET grab that brings out consonants", "settings": { "Revision": "Blacky", "Ratio": "8:1", "Attack": "4", "Release": "6", "Input": "5-7 dB GR", "Output": "Match bypass", "Analog": "Off" } },
+            { "slot": "comp2", "vendor": "Slate Digital", "plugin": "FG-Grey", "purpose": "VCA glue that keeps fast flows locked in place", "settings": { "Ratio": "4:1", "Attack": "10 ms", "Release": "Auto", "Threshold": "2-3 dB GR", "Makeup": "Match bypass" } },
+            { "slot": "toneEq", "vendor": "Waves", "plugin": "SSL E-Channel", "purpose": "Mid-forward punch", "settings": { "EQ Type": "Black (E)", "LF": "Off", "LMF": "Off", "HMF": "2 kHz, +2.5 dB, Q 1.0", "HF": "10 kHz shelf, +1.5 dB", "Dynamics": "Bypassed" } },
+            { "slot": "saturation", "vendor": "Waves", "plugin": "Abbey Road Saturator", "purpose": "Light density", "settings": { "Drive": "+3 dB", "Mix": "25%", "Output": "Match bypass" } },
+            { "slot": "deesser", "vendor": "Waves", "plugin": "Renaissance DeEsser", "purpose": "S control on fast flows", "settings": { "Frequency": "6.5 kHz", "Mode": "Split", "Filter": "Highpass", "Threshold": "4-5 dB reduction on S", "Range": "-8 dB" } },
+            { "slot": "air", "vendor": "Slate Digital", "plugin": "Fresh Air", "purpose": "Moderate", "settings": { "Mid Air": "25%", "High Air": "15%", "Trim": "0 dB" } }
+          ],
+          "sends": {
+            "delay": { "type": "delay", "busName": "Delay - Short Eighth", "sendLevel": "-24 dB", "purpose": "Tiny eighth tail for depth only", "chain": [
+              { "slot": "fx", "vendor": "Waves", "plugin": "H-Delay", "purpose": "Short eighth", "settings": { "Sync": "Host", "Delay": "1/8 = {ms:1/8}", "Feedback": "10%", "Mix": "100% wet", "HiPass": "500 Hz", "LoPass": "4 kHz", "Analog": "2", "Ping-Pong": "Off" } } ] },
+            "reverb": { "type": "reverb", "busName": "Reverb - Tight Room", "sendLevel": "-24 dB", "purpose": "Very short room so the dry vocal isn't sterile", "chain": [
+              { "slot": "fx", "vendor": "Waves", "plugin": "RVerb", "purpose": "Small room", "settings": { "Type": "Room", "Decay": "0.8 s", "Pre-Delay": "1/128 = {ms:1/128}", "Early Reflections": "-6 dB", "Damping": "Medium above 5 kHz", "Dry/Wet": "100% wet" } },
+              { "slot": "utility", "vendor": "Waves", "plugin": "F6", "purpose": "Return EQ", "settings": { "Band 1": "HPF 300 Hz", "Band 6": "LPF 7 kHz" } } ] }
+          }
+        },
+        "doubles": {
+          "level": "-9 dB",
+          "pan": "L100 / R100",
+          "notes": "Punch-in doubles on bar endings and the hook. Tight and squashed.",
+          "tune": { "speed": 10, "noteTransition": 20, "humanize": 10 },
+          "chain": [
+            { "slot": "tune", "vendor": "Waves", "plugin": "Waves Tune Real-Time", "purpose": "Tighter", "settings": { "Reference": "A = 440 Hz" } },
+            { "slot": "cleanupEq", "vendor": "Waves", "plugin": "F6", "purpose": "More cut", "settings": { "Band 1": "HPF 170 Hz, 18 dB/oct", "Band 2": "300 Hz bell, -4 dB, Q 1.0", "Band 5": "3.5 kHz bell, Q 2.0, dynamic: Range -4 dB" } },
+            { "slot": "comp1", "vendor": "Waves", "plugin": "CLA-76", "purpose": "Squash", "settings": { "Revision": "Blacky", "Ratio": "12:1", "Attack": "4", "Release": "7", "Input": "8 dB GR", "Output": "Match bypass" } },
+            { "slot": "comp2", "vendor": "Slate Digital", "plugin": "FG-Grey", "purpose": "Glue", "settings": { "Ratio": "4:1", "Attack": "3 ms", "Release": "Auto", "Threshold": "3-4 dB GR", "Makeup": "Match bypass" } },
+            { "slot": "toneEq", "vendor": "Waves", "plugin": "SSL E-Channel", "purpose": "Mids", "settings": { "EQ Type": "Black (E)", "HMF": "2 kHz, +1 dB, Q 1.0", "HF": "10 kHz shelf, 0 dB", "Dynamics": "Bypassed" } },
+            { "slot": "deesser", "vendor": "Waves", "plugin": "Renaissance DeEsser", "purpose": "Hard de-ess", "settings": { "Frequency": "6.5 kHz", "Mode": "Split", "Threshold": "8 dB reduction", "Range": "-12 dB" } },
+            { "slot": "air", "vendor": "Slate Digital", "plugin": "Fresh Air", "purpose": "Low", "settings": { "Mid Air": "10%", "High Air": "0%", "Trim": "0 dB" } }
+          ],
+          "sends": {
+            "delay": { "type": "delay", "busName": "Delay - Short Eighth", "sendLevel": "-30 dB", "purpose": "Barely any", "chain": [
+              { "slot": "fx", "vendor": "Waves", "plugin": "H-Delay", "purpose": "Same bus as lead", "settings": { "Sync": "Host", "Delay": "1/8 = {ms:1/8}", "Feedback": "10%", "Mix": "100% wet" } } ] },
+            "reverb": { "type": "reverb", "busName": "Reverb - Tight Room", "sendLevel": "-22 dB", "purpose": "Same room", "chain": [
+              { "slot": "fx", "vendor": "Waves", "plugin": "RVerb", "purpose": "Same bus as lead", "settings": { "Type": "Room", "Decay": "0.8 s", "Pre-Delay": "1/128 = {ms:1/128}", "Dry/Wet": "100% wet" } } ] }
+          }
+        },
+        "adlibs": {
+          "level": "-8 dB",
+          "pan": "L60 / R60 (alternate)",
+          "notes": "Lots of ad-libs ('yeah', 'woah', tags) filling every gap. Filtered and echoed so they never mask the flow.",
+          "tune": { "speed": 5, "noteTransition": 10, "humanize": 5 },
+          "chain": [
+            { "slot": "tune", "vendor": "Waves", "plugin": "Waves Tune Real-Time", "purpose": "Tuned ad-libs", "settings": { "Reference": "A = 440 Hz" } },
+            { "slot": "cleanupEq", "vendor": "Waves", "plugin": "F6", "purpose": "Low cut", "settings": { "Band 1": "HPF 250 Hz, 18 dB/oct", "Band 2": "400 Hz bell, -3 dB, Q 1.2" } },
+            { "slot": "comp1", "vendor": "Waves", "plugin": "CLA-76", "purpose": "All-buttons", "settings": { "Revision": "Blacky", "Ratio": "All", "Attack": "3", "Release": "7", "Input": "10 dB GR", "Output": "Match bypass" } },
+            { "slot": "comp2", "vendor": "Waves", "plugin": "CLA-2A", "purpose": "Level", "settings": { "Mode": "Limit", "Peak Reduction": "~50 (4 dB GR)", "Gain": "Make up" } },
+            { "slot": "fx", "vendor": "Slate Digital", "plugin": "Infinity EQ", "purpose": "Phone band", "settings": { "Band 1": "HPF 500 Hz, 24 dB/oct", "Band 2": "1.8 kHz bell, +4 dB, Q 1.0", "Band 3": "LPF 5 kHz, 24 dB/oct" } },
+            { "slot": "toneEq", "vendor": "Waves", "plugin": "SSL E-Channel", "purpose": "Bite", "settings": { "EQ Type": "Black (E)", "HMF": "2.5 kHz, +2 dB, Q 1.5", "Dynamics": "Bypassed" } },
+            { "slot": "deesser", "vendor": "Waves", "plugin": "Renaissance DeEsser", "purpose": "S control", "settings": { "Frequency": "6 kHz", "Mode": "Split", "Threshold": "5 dB reduction", "Range": "-8 dB" } },
+            { "slot": "air", "vendor": "Slate Digital", "plugin": "Fresh Air", "purpose": "Off", "settings": { "Mid Air": "0%", "High Air": "0%", "Trim": "0 dB" } }
+          ],
+          "sends": {
+            "delay": { "type": "delay", "busName": "Delay - Adlib Throws", "sendLevel": "-10 dB", "purpose": "Echoed ad-libs fill the space the dry lead leaves", "chain": [
+              { "slot": "fx", "vendor": "Waves", "plugin": "H-Delay", "purpose": "Ping-pong dotted", "settings": { "Sync": "Host", "Delay": "1/8D = {ms:1/8D}", "Feedback": "40%", "Mix": "100% wet", "HiPass": "600 Hz", "LoPass": "3.5 kHz", "Analog": "3", "Ping-Pong": "On" } } ] },
+            "reverb": { "type": "reverb", "busName": "Reverb - Adlib Plate", "sendLevel": "-14 dB", "purpose": "Bigger than the lead room for front/back contrast", "chain": [
+              { "slot": "fx", "vendor": "Waves", "plugin": "RVerb", "purpose": "Plate", "settings": { "Type": "Plate", "Decay": "1.6 s", "Pre-Delay": "1/64 = {ms:1/64}", "Damping": "Medium above 5 kHz", "Dry/Wet": "100% wet" } } ] }
+          }
+        },
+        "bgs": {
+          "level": "-12 dB",
+          "pan": "L75 / R75",
+          "notes": "Melodic hook harmonies when present.",
+          "tune": { "speed": 5, "noteTransition": 15, "humanize": 5 },
+          "chain": [
+            { "slot": "tune", "vendor": "Waves", "plugin": "Waves Tune Real-Time", "purpose": "Tight stacks", "settings": { "Reference": "A = 440 Hz" } },
+            { "slot": "cleanupEq", "vendor": "Waves", "plugin": "F6", "purpose": "Thin", "settings": { "Band 1": "HPF 200 Hz, 18 dB/oct", "Band 2": "320 Hz bell, -3 dB, Q 1.0", "Band 6": "LPF 9 kHz, 12 dB/oct" } },
+            { "slot": "comp1", "vendor": "Waves", "plugin": "CLA-76", "purpose": "Peak control", "settings": { "Revision": "Bluey", "Ratio": "4:1", "Attack": "3", "Release": "7", "Input": "4-5 dB GR", "Output": "Match bypass" } },
+            { "slot": "comp2", "vendor": "Waves", "plugin": "CLA-2A", "purpose": "Pad", "settings": { "Mode": "Compress", "Peak Reduction": "~60 (5 dB GR)", "Gain": "Make up" } },
+            { "slot": "toneEq", "vendor": "Waves", "plugin": "SSL E-Channel", "purpose": "Dark", "settings": { "EQ Type": "Brown (G)", "HMF": "2 kHz, -1 dB, Q 1.0", "HF": "9 kHz shelf, -2.5 dB", "Dynamics": "Bypassed" } },
+            { "slot": "deesser", "vendor": "Waves", "plugin": "Renaissance DeEsser", "purpose": "Hard de-ess", "settings": { "Frequency": "6.5 kHz", "Mode": "Wide", "Threshold": "8 dB reduction", "Range": "-12 dB" } },
+            { "slot": "air", "vendor": "Slate Digital", "plugin": "Fresh Air", "purpose": "Off", "settings": { "Mid Air": "0%", "High Air": "5%", "Trim": "0 dB" } }
+          ],
+          "sends": {
+            "delay": { "type": "delay", "busName": "Delay - Short Eighth", "sendLevel": "-24 dB", "purpose": "Low", "chain": [
+              { "slot": "fx", "vendor": "Waves", "plugin": "H-Delay", "purpose": "Same bus as lead", "settings": { "Sync": "Host", "Delay": "1/8 = {ms:1/8}", "Feedback": "10%", "Mix": "100% wet" } } ] },
+            "reverb": { "type": "reverb", "busName": "Reverb - BG Hall", "sendLevel": "-12 dB", "purpose": "Hall behind the stacks", "chain": [
+              { "slot": "fx", "vendor": "Waves", "plugin": "H-Reverb", "purpose": "Hall", "settings": { "Reverb Time": "2.2 s", "Pre-Delay": "1/32 = {ms:1/32}", "Damping": "Medium above 5 kHz", "Mix": "100% wet" } } ] },
+            "fx": { "type": "fx", "busName": "FX - Wide Doubler", "sendLevel": "-12 dB", "purpose": "Width", "chain": [
+              { "slot": "fx", "vendor": "Waves", "plugin": "Doubler", "purpose": "Spread", "settings": { "Version": "Doubler2", "Voice 1": "Delay 12 ms, Detune -8 cents, Pan L75", "Voice 2": "Delay 20 ms, Detune +8 cents, Pan R75", "Dry": "Off", "Wet": "0 dB" } } ] }
+          }
+        }
+      },
+      "mixTips": [
+        "Dry lead plus wet ad-libs is the depth trick here. If the lead feels flat, raise the ad-lib reverb, not the lead's.",
+        "Raspy voices: lower the F6 3.5 kHz dynamic threshold until the rasp stops spitting. Don't cut it statically or the edge is lost.",
+        "If fast flows blur, shorten the CLA-76 Release to 7 (fastest) and lower FG-Grey to 2:1 so the consonants recover.",
+        "Bassy voices: HPF to 130 Hz and a -3.5 dB cut at 280 Hz. Thin voices: HPF 90 Hz and skip the 600 Hz cut.",
+        "Tune should be subtle. If you can clearly hear the effect on rapped bars, raise Speed to 25 or bypass on those bars.",
+        "Ad-libs at -8 dB are louder than in most styles. Mute them and the track should feel empty, but they must never mask a word."
+      ]
+    },
+
+    {
+      "id": "moody-low-rnb-01",
+      "displayName": "Moody Low-Key R&B",
+      "inspiredBy": "6LACK",
+      "genreTags": ["R&B"],
+      "vibe": "Low, mellow and introspective. A slightly raspy baritone close to the mic, minimal natural tune, dark warm tone and a smoky, lo-fi space. Calm and cool, never pushed.",
+      "artwork": "moody-low-rnb-01.png",
+      "accentColour": "#3B3B4F",
+      "tune": { "speed": 30, "noteTransition": 50, "humanize": 40, "notes": "Minimal, invisible correction. The laid-back, slightly loose pitch is part of the mood. Bypass on talky lines." },
+      "roles": {
+        "lead": {
+          "level": "0 dB (reference)",
+          "pan": "C",
+          "notes": "Soft, close delivery. Keep the low-mid warmth and rasp; tame only the highs.",
+          "chain": [
+            { "slot": "tune", "vendor": "Waves", "plugin": "Waves Tune Real-Time", "purpose": "Minimal, natural correction", "settings": { "Reference": "A = 440 Hz" } },
+            { "slot": "cleanupEq", "vendor": "Waves", "plugin": "Scheps Omni Channel", "purpose": "Filters and gentle cleanup (EQ section only)", "settings": { "Pre": "Off", "HPF": "75 Hz", "EQ Band 2": "220 Hz, -1.5 dB, Q 1.2", "EQ Band 3": "3.5 kHz, -1.5 dB, Q 2.0", "LPF": "15 kHz", "Dynamics": "Off", "DS": "Off" } },
+            { "slot": "comp1", "vendor": "Waves", "plugin": "CLA-76", "purpose": "Soft peak control; slow attack keeps it relaxed", "settings": { "Revision": "Bluey", "Ratio": "4:1", "Attack": "2", "Release": "5", "Input": "3-4 dB GR", "Output": "Match bypass", "Analog": "Off" } },
+            { "slot": "comp2", "vendor": "Waves", "plugin": "CLA-2A", "purpose": "Smooth leveling", "settings": { "Mode": "Compress", "Peak Reduction": "~45 (3 dB GR)", "Gain": "Make up", "Analog": "Off" } },
+            { "slot": "toneEq", "vendor": "Slate Digital", "plugin": "FG-73", "purpose": "Warm British console body; no extra top", "settings": { "Low Shelf": "110 Hz, +1.5 dB", "Mid": "1.6 kHz, +1 dB", "High Shelf": "12 kHz, 0 dB", "HPF": "Off", "Drive": "Light-medium" } },
+            { "slot": "saturation", "vendor": "Waves", "plugin": "Kramer Master Tape", "purpose": "Smoky tape softening", "settings": { "Speed": "7.5 ips", "Flux": "250 nWb/m", "Record Level": "+3 dB", "Bias": "-1", "Wow & Flutter": "5%", "Noise": "Low", "Delay": "Off", "Playback Level": "Match bypass" } },
+            { "slot": "deesser", "vendor": "Waves", "plugin": "Renaissance DeEsser", "purpose": "Light S control", "settings": { "Frequency": "6 kHz", "Mode": "Split", "Filter": "Highpass", "Threshold": "3-4 dB reduction on S", "Range": "-6 dB" } },
+            { "slot": "air", "vendor": "Slate Digital", "plugin": "Fresh Air", "purpose": "Barely any; the sound is dark", "settings": { "Mid Air": "10%", "High Air": "5%", "Trim": "0 dB" } }
+          ],
+          "sends": {
+            "delay": { "type": "delay", "busName": "Delay - Smoky Quarter", "sendLevel": "-20 dB", "purpose": "Dark, soft echo behind phrases", "chain": [
+              { "slot": "fx", "vendor": "Waves", "plugin": "H-Delay", "purpose": "Dark quarter", "settings": { "Sync": "Host", "Delay": "1/4 = {ms:1/4}", "Feedback": "22%", "Mix": "100% wet", "HiPass": "400 Hz", "LoPass": "2.8 kHz", "Analog": "3", "LoFi": "On", "Ping-Pong": "Off" } } ] },
+            "reverb": { "type": "reverb", "busName": "Reverb - Smoky Room", "sendLevel": "-19 dB", "purpose": "Dark, intimate room", "chain": [
+              { "slot": "fx", "vendor": "Waves", "plugin": "H-Reverb", "purpose": "Dark room", "settings": { "Reverb Time": "1.7 s", "Pre-Delay": "1/64 = {ms:1/64}", "Build Up": "10%", "Damping": "Heavy above 3.5 kHz", "Mix": "100% wet" } },
+              { "slot": "utility", "vendor": "Waves", "plugin": "F6", "purpose": "Return EQ", "settings": { "Band 1": "HPF 300 Hz", "Band 6": "LPF 5 kHz" } } ] }
+          }
+        },
+        "doubles": {
+          "level": "-10 dB",
+          "pan": "L90 / R90",
+          "notes": "Quiet, dark doubles on key hook words only.",
+          "tune": { "speed": 18, "noteTransition": 30, "humanize": 20 },
+          "chain": [
+            { "slot": "tune", "vendor": "Waves", "plugin": "Waves Tune Real-Time", "purpose": "Tighter than lead", "settings": { "Reference": "A = 440 Hz" } },
+            { "slot": "cleanupEq", "vendor": "Waves", "plugin": "Scheps Omni Channel", "purpose": "More cut", "settings": { "HPF": "140 Hz", "EQ Band 2": "240 Hz, -3.5 dB, Q 1.0", "LPF": "10 kHz", "Dynamics": "Off" } },
+            { "slot": "comp1", "vendor": "Waves", "plugin": "CLA-76", "purpose": "Squash", "settings": { "Revision": "Bluey", "Ratio": "8:1", "Attack": "3", "Release": "6", "Input": "6 dB GR", "Output": "Match bypass" } },
+            { "slot": "comp2", "vendor": "Waves", "plugin": "CLA-2A", "purpose": "Level", "settings": { "Mode": "Compress", "Peak Reduction": "~55 (4-5 dB GR)", "Gain": "Make up" } },
+            { "slot": "toneEq", "vendor": "Slate Digital", "plugin": "FG-73", "purpose": "Dark", "settings": { "Low Shelf": "Off", "Mid": "Off", "High Shelf": "12 kHz, -2 dB", "Drive": "Light" } },
+            { "slot": "deesser", "vendor": "Waves", "plugin": "Renaissance DeEsser", "purpose": "De-ess", "settings": { "Frequency": "6 kHz", "Mode": "Split", "Threshold": "6 dB reduction", "Range": "-10 dB" } },
+            { "slot": "air", "vendor": "Slate Digital", "plugin": "Fresh Air", "purpose": "Off", "settings": { "Mid Air": "0%", "High Air": "0%", "Trim": "0 dB" } }
+          ],
+          "sends": {
+            "delay": { "type": "delay", "busName": "Delay - Smoky Quarter", "sendLevel": "-26 dB", "purpose": "Low", "chain": [
+              { "slot": "fx", "vendor": "Waves", "plugin": "H-Delay", "purpose": "Same bus as lead", "settings": { "Sync": "Host", "Delay": "1/4 = {ms:1/4}", "Feedback": "22%", "Mix": "100% wet" } } ] },
+            "reverb": { "type": "reverb", "busName": "Reverb - Smoky Room", "sendLevel": "-17 dB", "purpose": "Same room", "chain": [
+              { "slot": "fx", "vendor": "Waves", "plugin": "H-Reverb", "purpose": "Same bus as lead", "settings": { "Reverb Time": "1.7 s", "Pre-Delay": "1/64 = {ms:1/64}", "Mix": "100% wet" } } ] }
+          }
+        },
+        "adlibs": {
+          "level": "-12 dB",
+          "pan": "L45 / R45 (alternate)",
+          "notes": "Murmured ad-libs and background thoughts, smoky and lo-fi.",
+          "chain": [
+            { "slot": "tune", "vendor": "Waves", "plugin": "Waves Tune Real-Time", "purpose": "Same as lead", "settings": { "Reference": "A = 440 Hz" } },
+            { "slot": "cleanupEq", "vendor": "Waves", "plugin": "Scheps Omni Channel", "purpose": "Low cut", "settings": { "HPF": "220 Hz", "EQ Band 2": "350 Hz, -3 dB, Q 1.2", "Dynamics": "Off" } },
+            { "slot": "comp1", "vendor": "Waves", "plugin": "CLA-76", "purpose": "Squash", "settings": { "Revision": "Bluey", "Ratio": "12:1", "Attack": "3", "Release": "7", "Input": "8 dB GR", "Output": "Match bypass" } },
+            { "slot": "comp2", "vendor": "Waves", "plugin": "CLA-2A", "purpose": "Level", "settings": { "Mode": "Compress", "Peak Reduction": "~50 (4 dB GR)", "Gain": "Make up" } },
+            { "slot": "fx", "vendor": "Slate Digital", "plugin": "Infinity EQ", "purpose": "Dark filter band", "settings": { "Band 1": "HPF 400 Hz, 24 dB/oct", "Band 2": "1.2 kHz bell, +2 dB, Q 0.8", "Band 3": "LPF 3.5 kHz, 24 dB/oct" } },
+            { "slot": "toneEq", "vendor": "Slate Digital", "plugin": "FG-73", "purpose": "Warmth", "settings": { "Low Shelf": "220 Hz, +1 dB", "Drive": "Medium" } },
+            { "slot": "deesser", "vendor": "Waves", "plugin": "Renaissance DeEsser", "purpose": "S control", "settings": { "Frequency": "5.5 kHz", "Mode": "Split", "Threshold": "4 dB reduction", "Range": "-8 dB" } },
+            { "slot": "air", "vendor": "Slate Digital", "plugin": "Fresh Air", "purpose": "Off", "settings": { "Mid Air": "0%", "High Air": "0%", "Trim": "0 dB" } }
+          ],
+          "sends": {
+            "delay": { "type": "delay", "busName": "Delay - Adlib Drift", "sendLevel": "-12 dB", "purpose": "Long, decaying lo-fi repeats", "chain": [
+              { "slot": "fx", "vendor": "Waves", "plugin": "H-Delay", "purpose": "Dotted-quarter tape echo", "settings": { "Sync": "Host", "Delay": "1/4D = {ms:1/4D}", "Feedback": "40%", "Mix": "100% wet", "HiPass": "500 Hz", "LoPass": "2.5 kHz", "Analog": "4", "LoFi": "On", "Ping-Pong": "On" } } ] },
+            "reverb": { "type": "reverb", "busName": "Reverb - Smoky Room", "sendLevel": "-12 dB", "purpose": "Wetter than lead", "chain": [
+              { "slot": "fx", "vendor": "Waves", "plugin": "H-Reverb", "purpose": "Same bus as lead", "settings": { "Reverb Time": "1.7 s", "Pre-Delay": "1/64 = {ms:1/64}", "Mix": "100% wet" } } ] },
+            "fx": { "type": "fx", "busName": "FX - Lofi Haze", "sendLevel": "-14 dB", "purpose": "Smoky, warped texture", "chain": [
+              { "slot": "fx", "vendor": "Waves", "plugin": "Lofi Space", "purpose": "Degraded space", "settings": { "Type": "Tape-style space", "Time": "1/2 = {ms:1/2}", "Modulation": "Medium", "Lo-Fi": "On", "Mix": "100% wet" } } ] }
+          }
+        },
+        "bgs": {
+          "level": "-12 dB",
+          "pan": "L80 / R80",
+          "notes": "Low, hazy harmony beds rather than bright stacks.",
+          "tune": { "speed": 12, "noteTransition": 25, "humanize": 15 },
+          "chain": [
+            { "slot": "tune", "vendor": "Waves", "plugin": "Waves Tune Real-Time", "purpose": "Tight enough for stacks", "settings": { "Reference": "A = 440 Hz" } },
+            { "slot": "cleanupEq", "vendor": "Waves", "plugin": "Scheps Omni Channel", "purpose": "Thin", "settings": { "HPF": "160 Hz", "EQ Band 2": "260 Hz, -3 dB, Q 1.0", "LPF": "8 kHz", "Dynamics": "Off" } },
+            { "slot": "comp1", "vendor": "Waves", "plugin": "CLA-76", "purpose": "Peak control", "settings": { "Revision": "Bluey", "Ratio": "4:1", "Attack": "3", "Release": "6", "Input": "4 dB GR", "Output": "Match bypass" } },
+            { "slot": "comp2", "vendor": "Waves", "plugin": "CLA-2A", "purpose": "Pad", "settings": { "Mode": "Compress", "Peak Reduction": "~60 (5-6 dB GR)", "Gain": "Make up" } },
+            { "slot": "toneEq", "vendor": "Slate Digital", "plugin": "FG-73", "purpose": "Dark", "settings": { "Low Shelf": "Off", "High Shelf": "12 kHz, -3 dB", "Drive": "Light" } },
+            { "slot": "deesser", "vendor": "Waves", "plugin": "Renaissance DeEsser", "purpose": "Hard de-ess", "settings": { "Frequency": "6 kHz", "Mode": "Wide", "Threshold": "8 dB reduction", "Range": "-12 dB" } },
+            { "slot": "air", "vendor": "Slate Digital", "plugin": "Fresh Air", "purpose": "Off", "settings": { "Mid Air": "0%", "High Air": "0%", "Trim": "0 dB" } }
+          ],
+          "sends": {
+            "delay": { "type": "delay", "busName": "Delay - Smoky Quarter", "sendLevel": "-24 dB", "purpose": "Low", "chain": [
+              { "slot": "fx", "vendor": "Waves", "plugin": "H-Delay", "purpose": "Same bus as lead", "settings": { "Sync": "Host", "Delay": "1/4 = {ms:1/4}", "Feedback": "22%", "Mix": "100% wet" } } ] },
+            "reverb": { "type": "reverb", "busName": "Reverb - Dark Hall", "sendLevel": "-11 dB", "purpose": "Longer dark space", "chain": [
+              { "slot": "fx", "vendor": "Waves", "plugin": "H-Reverb", "purpose": "Dark hall", "settings": { "Reverb Time": "2.6 s", "Pre-Delay": "1/32 = {ms:1/32}", "Damping": "Heavy above 3.5 kHz", "Mix": "100% wet" } } ] },
+            "fx": { "type": "fx", "busName": "FX - Wide Doubler", "sendLevel": "-12 dB", "purpose": "Width", "chain": [
+              { "slot": "fx", "vendor": "Waves", "plugin": "Doubler", "purpose": "Spread", "settings": { "Version": "Doubler2", "Voice 1": "Delay 15 ms, Detune -6 cents, Pan L75", "Voice 2": "Delay 24 ms, Detune +6 cents, Pan R75", "Dry": "Off", "Wet": "0 dB" } } ] }
+          }
+        }
+      },
+      "mixTips": [
+        "Restraint is the style. If you can hear the compression, back off both compressors until the vocal just sounds calm and even.",
+        "Keep the low-mids. Baritone warmth lives at 150-250 Hz. Only cut 220 Hz further if the mic is very close and boomy.",
+        "Kramer Noise 'Low' and 5% Wow add smoky character. Turn both off if the song is very sparse and the hiss becomes audible.",
+        "Brighter voices or bright LDCs: set the FG-73 High Shelf to -1.5 dB and Fresh Air to 0/0.",
+        "If the vocal gets lost in a dark beat, raise the FG-73 Mid at 1.6 kHz to +2 dB instead of adding air.",
+        "Ride ad-lib sends in automation. The lo-fi haze works best appearing and disappearing."
+      ]
+    },
+
+    {
+      "id": "lofi-emo-contrast-01",
+      "displayName": "Lo-Fi Emo Contrast",
+      "inspiredBy": "XXXTENTACION",
+      "genreTags": ["Emo-Rap", "Rage"],
+      "vibe": "Raw bedroom lo-fi. Sad, soft, lightly tuned sung melodies with tape haze, contrasted with blown-out distorted screams and shouts on doubles and ad-libs. Intimate and imperfect on purpose.",
+      "artwork": "lofi-emo-contrast-01.png",
+      "accentColour": "#6A8FBF",
+      "tune": { "speed": 25, "noteTransition": 40, "humanize": 35, "notes": "Light, imperfect tune. A slightly loose, raw pitch suits the bedroom vibe. Bypass the tuner on screamed parts." },
+      "roles": {
+        "lead": {
+          "level": "0 dB (reference)",
+          "pan": "C",
+          "notes": "The lead is the soft, sad sung voice. Aggression lives in the doubles and ad-libs (use those roles for screamed sections).",
+          "chain": [
+            { "slot": "tune", "vendor": "Waves", "plugin": "Waves Tune Real-Time", "purpose": "Light, imperfect correction", "settings": { "Reference": "A = 440 Hz" } },
+            { "slot": "cleanupEq", "vendor": "Waves", "plugin": "F6", "purpose": "Cleanup that keeps the raw room tone", "settings": { "Band 1": "HPF 100 Hz, 12 dB/oct", "Band 2": "300 Hz bell, -2 dB, Q 1.2", "Band 5": "3 kHz bell, Q 2.0, dynamic: Range -2 dB", "Band 6": "LPF 12 kHz, 12 dB/oct (lo-fi top)" } },
+            { "slot": "comp1", "vendor": "Waves", "plugin": "CLA-76", "purpose": "Peak control", "settings": { "Revision": "Bluey", "Ratio": "4:1", "Attack": "3", "Release": "7", "Input": "4-5 dB GR", "Output": "Match bypass", "Analog": "On" } },
+            { "slot": "comp2", "vendor": "Waves", "plugin": "CLA-2A", "purpose": "Leveling", "settings": { "Mode": "Compress", "Peak Reduction": "~50 (3-4 dB GR)", "Gain": "Make up", "Analog": "On" } },
+            { "slot": "toneEq", "vendor": "Waves", "plugin": "PuigTec EQP-1A", "purpose": "Warm, soft, slightly dull top", "settings": { "Low Frequency": "100 Hz", "Low Boost": "1.5", "Low Atten": "0", "High Frequency": "5 kHz", "High Boost": "1.5", "Bandwidth": "5", "Atten Select": "10 kHz", "High Atten": "3", "Output": "0 dB" } },
+            { "slot": "saturation", "vendor": "Waves", "plugin": "Kramer Master Tape", "purpose": "Bedroom tape haze", "settings": { "Speed": "7.5 ips", "Flux": "355 nWb/m", "Record Level": "+5 dB", "Bias": "-2", "Wow & Flutter": "15%", "Noise": "Medium", "Delay": "Off", "Playback Level": "Match bypass" } },
+            { "slot": "deesser", "vendor": "Waves", "plugin": "Renaissance DeEsser", "purpose": "Gentle S control", "settings": { "Frequency": "6 kHz", "Mode": "Split", "Filter": "Highpass", "Threshold": "3-4 dB reduction on S", "Range": "-6 dB" } },
+            { "slot": "air", "vendor": "Slate Digital", "plugin": "Fresh Air", "purpose": "Almost none; lo-fi top", "settings": { "Mid Air": "10%", "High Air": "0%", "Trim": "0 dB" } }
+          ],
+          "sends": {
+            "delay": { "type": "delay", "busName": "Delay - Tape Quarter", "sendLevel": "-18 dB", "purpose": "Warbly tape echo", "chain": [
+              { "slot": "fx", "vendor": "Waves", "plugin": "H-Delay", "purpose": "Lo-fi quarter", "settings": { "Sync": "Host", "Delay": "1/4 = {ms:1/4}", "Feedback": "30%", "Mix": "100% wet", "HiPass": "500 Hz", "LoPass": "2.5 kHz", "Analog": "4", "LoFi": "On", "Mod Depth": "20%", "Mod Rate": "0.5 Hz" } } ] },
+            "reverb": { "type": "reverb", "busName": "Reverb - Bedroom Space", "sendLevel": "-16 dB", "purpose": "Hazy lo-fi space", "chain": [
+              { "slot": "fx", "vendor": "Waves", "plugin": "Lofi Space", "purpose": "Degraded room", "settings": { "Type": "Room-style space", "Time": "1/2 = {ms:1/2}", "Modulation": "Low", "Lo-Fi": "On", "Mix": "100% wet" } },
+              { "slot": "utility", "vendor": "Waves", "plugin": "F6", "purpose": "Return EQ", "settings": { "Band 1": "HPF 300 Hz", "Band 6": "LPF 5 kHz" } } ] }
+          }
+        },
+        "doubles": {
+          "level": "-6 dB",
+          "pan": "L100 / R100",
+          "notes": "For screamed or shouted sections, these doubles carry the aggression: blown-out and distorted.",
+          "tune": { "speed": 40, "noteTransition": 50, "humanize": 50 },
+          "chain": [
+            { "slot": "tune", "vendor": "Waves", "plugin": "Waves Tune Real-Time", "purpose": "Very light (or bypass on screams)", "settings": { "Reference": "A = 440 Hz" } },
+            { "slot": "cleanupEq", "vendor": "Waves", "plugin": "F6", "purpose": "Cut low end before distortion", "settings": { "Band 1": "HPF 180 Hz, 18 dB/oct", "Band 2": "350 Hz bell, -3 dB, Q 1.0", "Band 4": "2.5 kHz bell, Q 2.0, dynamic: Range -4 dB" } },
+            { "slot": "comp1", "vendor": "Slate Digital", "plugin": "FG-Stress", "purpose": "Nuke squash with distortion", "settings": { "Ratio": "Nuke", "Attack": "3", "Release": "5", "Input": "12+ dB GR", "Distortion": "Dist 3", "Mix": "100%", "Output": "Match bypass" } },
+            { "slot": "comp2", "vendor": "Waves", "plugin": "R-Vox", "purpose": "Level", "settings": { "Gate": "Off", "Compress": "-6 dB", "Gain": "Make up" } },
+            { "slot": "toneEq", "vendor": "Waves", "plugin": "SSL E-Channel", "purpose": "Mid crunch", "settings": { "EQ Type": "Black (E)", "HMF": "1.5 kHz, +3 dB, Q 1.0", "HF": "8 kHz shelf, -2 dB", "Dynamics": "Bypassed" } },
+            { "slot": "saturation", "vendor": "Waves", "plugin": "Abbey Road Saturator", "purpose": "Blown-out distortion", "settings": { "Drive": "+10 dB", "Mix": "70%", "Output": "Match bypass" } },
+            { "slot": "deesser", "vendor": "Waves", "plugin": "Renaissance DeEsser", "purpose": "Tame fizz", "settings": { "Frequency": "6 kHz", "Mode": "Wide", "Threshold": "6 dB reduction", "Range": "-10 dB" } },
+            { "slot": "air", "vendor": "Slate Digital", "plugin": "Fresh Air", "purpose": "Off", "settings": { "Mid Air": "0%", "High Air": "0%", "Trim": "0 dB" } }
+          ],
+          "sends": {
+            "delay": { "type": "delay", "busName": "Delay - Tape Quarter", "sendLevel": "-22 dB", "purpose": "Low", "chain": [
+              { "slot": "fx", "vendor": "Waves", "plugin": "H-Delay", "purpose": "Same bus as lead", "settings": { "Sync": "Host", "Delay": "1/4 = {ms:1/4}", "Feedback": "30%", "Mix": "100% wet", "LoFi": "On" } } ] },
+            "reverb": { "type": "reverb", "busName": "Reverb - Scream Room", "sendLevel": "-16 dB", "purpose": "Short, trashy room", "chain": [
+              { "slot": "fx", "vendor": "Waves", "plugin": "RVerb", "purpose": "Small room", "settings": { "Type": "Room", "Decay": "1.0 s", "Pre-Delay": "1/128 = {ms:1/128}", "Early Reflections": "0 dB", "Dry/Wet": "100% wet" } } ] }
+          }
+        },
+        "adlibs": {
+          "level": "-9 dB",
+          "pan": "L60 / R60 (alternate)",
+          "notes": "Shouts, screams and whispered lines. Distorted or filtered depending on the moment.",
+          "chain": [
+            { "slot": "tune", "vendor": "Waves", "plugin": "Waves Tune Real-Time", "purpose": "Light", "settings": { "Reference": "A = 440 Hz" } },
+            { "slot": "cleanupEq", "vendor": "Waves", "plugin": "F6", "purpose": "Low cut", "settings": { "Band 1": "HPF 250 Hz, 18 dB/oct", "Band 2": "400 Hz bell, -3 dB, Q 1.2" } },
+            { "slot": "comp1", "vendor": "Slate Digital", "plugin": "FG-Stress", "purpose": "Squash plus grit", "settings": { "Ratio": "20:1", "Attack": "3", "Release": "6", "Input": "10 dB GR", "Distortion": "Dist 2", "Mix": "80%", "Output": "Match bypass" } },
+            { "slot": "comp2", "vendor": "Waves", "plugin": "CLA-2A", "purpose": "Level", "settings": { "Mode": "Limit", "Peak Reduction": "~50 (4 dB GR)", "Gain": "Make up" } },
+            { "slot": "fx", "vendor": "Slate Digital", "plugin": "Infinity EQ", "purpose": "Blown-speaker band", "settings": { "Band 1": "HPF 700 Hz, 24 dB/oct", "Band 2": "1.4 kHz bell, +5 dB, Q 1.2", "Band 3": "LPF 3.5 kHz, 24 dB/oct" } },
+            { "slot": "toneEq", "vendor": "Waves", "plugin": "SSL E-Channel", "purpose": "Crunch", "settings": { "EQ Type": "Black (E)", "HMF": "1.8 kHz, +2 dB, Q 1.5", "Dynamics": "Bypassed" } },
+            { "slot": "saturation", "vendor": "Waves", "plugin": "Abbey Road Saturator", "purpose": "Distortion", "settings": { "Drive": "+8 dB", "Mix": "60%", "Output": "Match bypass" } },
+            { "slot": "deesser", "vendor": "Waves", "plugin": "Renaissance DeEsser", "purpose": "S control", "settings": { "Frequency": "5.5 kHz", "Mode": "Split", "Threshold": "5 dB reduction", "Range": "-8 dB" } },
+            { "slot": "air", "vendor": "Slate Digital", "plugin": "Fresh Air", "purpose": "Off", "settings": { "Mid Air": "0%", "High Air": "0%", "Trim": "0 dB" } }
+          ],
+          "sends": {
+            "delay": { "type": "delay", "busName": "Delay - Adlib Throws", "sendLevel": "-10 dB", "purpose": "Long, degraded repeats", "chain": [
+              { "slot": "fx", "vendor": "Waves", "plugin": "H-Delay", "purpose": "Lo-fi dotted ping-pong", "settings": { "Sync": "Host", "Delay": "1/8D = {ms:1/8D}", "Feedback": "45%", "Mix": "100% wet", "HiPass": "600 Hz", "LoPass": "2.5 kHz", "Analog": "4", "LoFi": "On", "Ping-Pong": "On" } } ] },
+            "reverb": { "type": "reverb", "busName": "Reverb - Bedroom Space", "sendLevel": "-12 dB", "purpose": "Wetter than lead", "chain": [
+              { "slot": "fx", "vendor": "Waves", "plugin": "Lofi Space", "purpose": "Same bus as lead", "settings": { "Type": "Room-style space", "Time": "1/2 = {ms:1/2}", "Lo-Fi": "On", "Mix": "100% wet" } } ] }
+          }
+        },
+        "bgs": {
+          "level": "-11 dB",
+          "pan": "L80 / R80",
+          "notes": "Soft, sad 'ooh' stacks with tape haze, under quiet sections and hooks.",
+          "tune": { "speed": 15, "noteTransition": 30, "humanize": 20 },
+          "chain": [
+            { "slot": "tune", "vendor": "Waves", "plugin": "Waves Tune Real-Time", "purpose": "Tighter for stacks", "settings": { "Reference": "A = 440 Hz" } },
+            { "slot": "cleanupEq", "vendor": "Waves", "plugin": "F6", "purpose": "Thin", "settings": { "Band 1": "HPF 200 Hz, 18 dB/oct", "Band 2": "320 Hz bell, -3 dB, Q 1.0", "Band 6": "LPF 8 kHz, 12 dB/oct" } },
+            { "slot": "comp1", "vendor": "Waves", "plugin": "CLA-76", "purpose": "Peak control", "settings": { "Revision": "Bluey", "Ratio": "4:1", "Attack": "3", "Release": "7", "Input": "4 dB GR", "Output": "Match bypass" } },
+            { "slot": "comp2", "vendor": "Waves", "plugin": "CLA-2A", "purpose": "Pad", "settings": { "Mode": "Compress", "Peak Reduction": "~60 (5 dB GR)", "Gain": "Make up" } },
+            { "slot": "toneEq", "vendor": "Waves", "plugin": "PuigTec EQP-1A", "purpose": "Dull, soft top", "settings": { "Low Boost": "0", "High Boost": "0", "Atten Select": "10 kHz", "High Atten": "6" } },
+            { "slot": "saturation", "vendor": "Waves", "plugin": "Kramer Master Tape", "purpose": "Tape haze", "settings": { "Speed": "7.5 ips", "Record Level": "+4 dB", "Wow & Flutter": "15%", "Noise": "Low", "Playback Level": "Match bypass" } },
+            { "slot": "deesser", "vendor": "Waves", "plugin": "Renaissance DeEsser", "purpose": "Hard de-ess", "settings": { "Frequency": "6 kHz", "Mode": "Wide", "Threshold": "8 dB reduction", "Range": "-12 dB" } },
+            { "slot": "air", "vendor": "Slate Digital", "plugin": "Fresh Air", "purpose": "Off", "settings": { "Mid Air": "0%", "High Air": "0%", "Trim": "0 dB" } }
+          ],
+          "sends": {
+            "delay": { "type": "delay", "busName": "Delay - Tape Quarter", "sendLevel": "-22 dB", "purpose": "Low", "chain": [
+              { "slot": "fx", "vendor": "Waves", "plugin": "H-Delay", "purpose": "Same bus as lead", "settings": { "Sync": "Host", "Delay": "1/4 = {ms:1/4}", "Feedback": "30%", "Mix": "100% wet", "LoFi": "On" } } ] },
+            "reverb": { "type": "reverb", "busName": "Reverb - Sad Hall", "sendLevel": "-10 dB", "purpose": "Long, dark hall", "chain": [
+              { "slot": "fx", "vendor": "Waves", "plugin": "H-Reverb", "purpose": "Dark hall", "settings": { "Reverb Time": "3.0 s", "Pre-Delay": "1/32 = {ms:1/32}", "Damping": "Heavy above 3.5 kHz", "Mix": "100% wet" } } ] },
+            "fx": { "type": "fx", "busName": "FX - Wide Doubler", "sendLevel": "-12 dB", "purpose": "Width", "chain": [
+              { "slot": "fx", "vendor": "Waves", "plugin": "Doubler", "purpose": "Spread", "settings": { "Version": "Doubler2", "Voice 1": "Delay 14 ms, Detune -8 cents, Pan L80", "Voice 2": "Delay 23 ms, Detune +8 cents, Pan R80", "Dry": "Off", "Wet": "0 dB" } } ] }
+          }
+        }
+      },
+      "mixTips": [
+        "Contrast is the point: soft, hazy sung parts against blown-out screams. Keep the two chains separate (lead vs doubles/ad-libs) and don't let both be loud at once.",
+        "Kramer Noise 'Medium' and 15% Wow make the vocal feel like a cassette. On quiet intros that can sound like a mistake, so lower Noise to 'Low' there.",
+        "Distorted doubles get fizzy fast. If they hurt, lower Abbey Road Saturator Drive to +6 dB and set the SSL HF shelf to -4 dB.",
+        "Bypass the tuner on screamed sections; tuners make screams glitch unpleasantly.",
+        "Bright, clean mics fight this style. Lower the F6 LPF to 10 kHz and raise PuigTec High Atten to 5.",
+        "Lofi Space can smear words. If the lead loses intelligibility, lower that send 4 dB and lean on the tape delay."
+      ]
+    },
+
+    {
+      "id": "bright-melodic-drill-pop-01",
+      "displayName": "Bright Melodic Drill-Pop",
+      "inspiredBy": "Lil Tjay",
+      "genreTags": ["Drill", "Pop-Rap"],
+      "vibe": "High, bright and heavily tuned melodic vocal over drill and pop-rap beats. Youthful energy, very present upper mids, glossy top and catchy, stacked hooks with bouncy dotted delays.",
+      "artwork": "bright-melodic-drill-pop-01.png",
+      "accentColour": "#F2A541",
+      "tune": { "speed": 5, "noteTransition": 15, "humanize": 5, "notes": "Obvious, shiny tune. The high melodic runs should snap into key. Speed 0 for hook harmonies." },
+      "roles": {
+        "lead": {
+          "level": "0 dB (reference)",
+          "pan": "C",
+          "notes": "High voice, high energy. Keep the brightness but watch for ice-pick harshness at 3-5 kHz.",
+          "chain": [
+            { "slot": "tune", "vendor": "Waves", "plugin": "Waves Tune Real-Time", "purpose": "Fast, shiny tune", "settings": { "Reference": "A = 440 Hz" } },
+            { "slot": "cleanupEq", "vendor": "Waves", "plugin": "F6", "purpose": "Clean low end, dynamic harshness control for a high voice", "settings": { "Band 1": "HPF 130 Hz, 18 dB/oct", "Band 2": "350 Hz bell, -2.5 dB, Q 1.2", "Band 3": "1 kHz bell, Q 2.0, dynamic: Range -2.5 dB (nasal)", "Band 5": "4 kHz bell, Q 2.5, dynamic: Range -3 dB, Attack 2 ms, Release 40 ms" } },
+            { "slot": "comp1", "vendor": "Slate Digital", "plugin": "FG-116", "purpose": "Fast FET energy", "settings": { "Ratio": "8:1", "Attack": "5", "Release": "7", "Input": "5-7 dB GR", "Output": "Match bypass", "Mix": "100%" } },
+            { "slot": "comp2", "vendor": "Waves", "plugin": "CLA-3A", "purpose": "Leveling", "settings": { "Mode": "Compress", "Peak Reduction": "~50 (3 dB GR)", "Gain": "Make up", "Analog": "Off" } },
+            { "slot": "toneEq", "vendor": "Waves", "plugin": "SSL E-Channel", "purpose": "Bright presence and gloss", "settings": { "EQ Type": "Black (E)", "LF": "200 Hz bell, +1 dB (body for a high voice)", "LMF": "Off", "HMF": "3.5 kHz, +2.5 dB, Q 1.0", "HF": "12 kHz shelf, +3 dB", "Dynamics": "Bypassed" } },
+            { "slot": "saturation", "vendor": "Waves", "plugin": "J37", "purpose": "Light tape density", "settings": { "Tape Formula": "888", "Speed": "15 ips", "Input": "+2 dB", "Saturation": "Low", "Bias": "0", "Wow": "0", "Noise": "Off", "Output": "Match bypass" } },
+            { "slot": "deesser", "vendor": "Waves", "plugin": "Renaissance DeEsser", "purpose": "Firm S control", "settings": { "Frequency": "7.5 kHz", "Mode": "Split", "Filter": "Highpass", "Threshold": "5-6 dB reduction on S", "Range": "-10 dB" } },
+            { "slot": "air", "vendor": "Slate Digital", "plugin": "Fresh Air", "purpose": "Glossy top", "settings": { "Mid Air": "35%", "High Air": "30%", "Trim": "-1 dB" } }
+          ],
+          "sends": {
+            "delay": { "type": "delay", "busName": "Delay - Bouncy Dotted", "sendLevel": "-16 dB", "purpose": "Dotted-eighth bounce against drill hats", "chain": [
+              { "slot": "fx", "vendor": "Waves", "plugin": "H-Delay", "purpose": "Dotted eighth", "settings": { "Sync": "Host", "Delay": "1/8D = {ms:1/8D}", "Feedback": "25%", "Mix": "100% wet", "HiPass": "500 Hz", "LoPass": "5 kHz", "Analog": "2", "Ping-Pong": "On" } } ] },
+            "reverb": { "type": "reverb", "busName": "Reverb - Bright Plate", "sendLevel": "-19 dB", "purpose": "Short glossy plate", "chain": [
+              { "slot": "fx", "vendor": "Slate Digital", "plugin": "Verbsuite Classics", "purpose": "Bright plate", "settings": { "Model": "Plate", "Decay": "1.5 s", "Pre-Delay": "1/64 = {ms:1/64}", "HPF": "300 Hz", "LPF": "10 kHz", "Mix": "100% wet" } } ] }
+          }
+        },
+        "doubles": {
+          "level": "-7 dB",
+          "pan": "L100 / R100",
+          "notes": "Hook doubles are loud and shiny.",
+          "tune": { "speed": 0, "noteTransition": 5, "humanize": 0 },
+          "chain": [
+            { "slot": "tune", "vendor": "Waves", "plugin": "Waves Tune Real-Time", "purpose": "Hard lock", "settings": { "Reference": "A = 440 Hz" } },
+            { "slot": "cleanupEq", "vendor": "Waves", "plugin": "F6", "purpose": "More cut", "settings": { "Band 1": "HPF 190 Hz, 18 dB/oct", "Band 2": "350 Hz bell, -3.5 dB, Q 1.0", "Band 5": "4 kHz bell, Q 2.0, dynamic: Range -4 dB" } },
+            { "slot": "comp1", "vendor": "Slate Digital", "plugin": "FG-116", "purpose": "Squash", "settings": { "Ratio": "12:1", "Attack": "5", "Release": "7", "Input": "8 dB GR", "Output": "Match bypass" } },
+            { "slot": "comp2", "vendor": "Slate Digital", "plugin": "FG-Grey", "purpose": "Glue", "settings": { "Ratio": "4:1", "Attack": "10 ms", "Release": "Auto", "Threshold": "3 dB GR", "Makeup": "Match bypass" } },
+            { "slot": "toneEq", "vendor": "Waves", "plugin": "SSL E-Channel", "purpose": "Bright, less than lead", "settings": { "EQ Type": "Black (E)", "HMF": "3.5 kHz, +1 dB, Q 1.0", "HF": "12 kHz shelf, +1.5 dB", "Dynamics": "Bypassed" } },
+            { "slot": "deesser", "vendor": "Waves", "plugin": "Renaissance DeEsser", "purpose": "Hard de-ess", "settings": { "Frequency": "7 kHz", "Mode": "Split", "Threshold": "8 dB reduction", "Range": "-12 dB" } },
+            { "slot": "air", "vendor": "Slate Digital", "plugin": "Fresh Air", "purpose": "Some air", "settings": { "Mid Air": "15%", "High Air": "15%", "Trim": "0 dB" } }
+          ],
+          "sends": {
+            "delay": { "type": "delay", "busName": "Delay - Bouncy Dotted", "sendLevel": "-24 dB", "purpose": "Low", "chain": [
+              { "slot": "fx", "vendor": "Waves", "plugin": "H-Delay", "purpose": "Same bus as lead", "settings": { "Sync": "Host", "Delay": "1/8D = {ms:1/8D}", "Feedback": "25%", "Mix": "100% wet" } } ] },
+            "reverb": { "type": "reverb", "busName": "Reverb - Bright Plate", "sendLevel": "-17 dB", "purpose": "Same plate", "chain": [
+              { "slot": "fx", "vendor": "Slate Digital", "plugin": "Verbsuite Classics", "purpose": "Same bus as lead", "settings": { "Model": "Plate", "Decay": "1.5 s", "Pre-Delay": "1/64 = {ms:1/64}", "Mix": "100% wet" } } ] }
+          }
+        },
+        "adlibs": {
+          "level": "-9 dB",
+          "pan": "L60 / R60 (alternate)",
+          "notes": "High melodic answers and hype tags, tuned and echoed.",
+          "tune": { "speed": 0, "noteTransition": 5, "humanize": 0 },
+          "chain": [
+            { "slot": "tune", "vendor": "Waves", "plugin": "Waves Tune Real-Time", "purpose": "Hard", "settings": { "Reference": "A = 440 Hz" } },
+            { "slot": "cleanupEq", "vendor": "Waves", "plugin": "F6", "purpose": "Low cut", "settings": { "Band 1": "HPF 280 Hz, 18 dB/oct", "Band 2": "450 Hz bell, -3 dB, Q 1.2" } },
+            { "slot": "comp1", "vendor": "Waves", "plugin": "CLA-76", "purpose": "All-buttons", "settings": { "Revision": "Blacky", "Ratio": "All", "Attack": "3", "Release": "7", "Input": "10 dB GR", "Output": "Match bypass" } },
+            { "slot": "comp2", "vendor": "Waves", "plugin": "CLA-3A", "purpose": "Level", "settings": { "Mode": "Limit", "Peak Reduction": "~50 (3 dB GR)", "Gain": "Make up" } },
+            { "slot": "fx", "vendor": "Slate Digital", "plugin": "Infinity EQ", "purpose": "Bright radio band", "settings": { "Band 1": "HPF 600 Hz, 24 dB/oct", "Band 2": "2.5 kHz bell, +3 dB, Q 1.0", "Band 3": "LPF 7 kHz, 24 dB/oct" } },
+            { "slot": "toneEq", "vendor": "Waves", "plugin": "SSL E-Channel", "purpose": "Bite", "settings": { "EQ Type": "Black (E)", "HMF": "3 kHz, +2 dB, Q 1.5", "Dynamics": "Bypassed" } },
+            { "slot": "deesser", "vendor": "Waves", "plugin": "Renaissance DeEsser", "purpose": "S control", "settings": { "Frequency": "6.5 kHz", "Mode": "Split", "Threshold": "5 dB reduction", "Range": "-8 dB" } },
+            { "slot": "air", "vendor": "Slate Digital", "plugin": "Fresh Air", "purpose": "Some air", "settings": { "Mid Air": "15%", "High Air": "10%", "Trim": "0 dB" } }
+          ],
+          "sends": {
+            "delay": { "type": "delay", "busName": "Delay - Adlib Ping-Pong", "sendLevel": "-11 dB", "purpose": "Wide bouncing repeats", "chain": [
+              { "slot": "fx", "vendor": "Waves", "plugin": "Supertap", "purpose": "Two-tap ping-pong", "settings": { "Taps": "2", "Tap 1": "1/8D = {ms:1/8D}, Pan L90", "Tap 2": "1/4D = {ms:1/4D}, Pan R90", "Feedback": "35%", "Filter": "LP 5 kHz", "Mix": "100% wet" } } ] },
+            "reverb": { "type": "reverb", "busName": "Reverb - Bright Plate", "sendLevel": "-14 dB", "purpose": "Wetter than lead", "chain": [
+              { "slot": "fx", "vendor": "Slate Digital", "plugin": "Verbsuite Classics", "purpose": "Same bus as lead", "settings": { "Model": "Plate", "Decay": "1.5 s", "Pre-Delay": "1/64 = {ms:1/64}", "Mix": "100% wet" } } ] }
+          }
+        },
+        "bgs": {
+          "level": "-11 dB",
+          "pan": "L85 / R85",
+          "notes": "Catchy stacked hook harmonies, bright and wide.",
+          "tune": { "speed": 0, "noteTransition": 5, "humanize": 0 },
+          "chain": [
+            { "slot": "tune", "vendor": "Waves", "plugin": "Waves Tune Real-Time", "purpose": "Hard stacks", "settings": { "Reference": "A = 440 Hz" } },
+            { "slot": "cleanupEq", "vendor": "Waves", "plugin": "F6", "purpose": "Thin", "settings": { "Band 1": "HPF 230 Hz, 18 dB/oct", "Band 2": "350 Hz bell, -3 dB, Q 1.0", "Band 5": "4 kHz bell, Q 2.0, dynamic: Range -3 dB" } },
+            { "slot": "comp1", "vendor": "Slate Digital", "plugin": "FG-116", "purpose": "Peak control", "settings": { "Ratio": "4:1", "Attack": "3", "Release": "7", "Input": "4-5 dB GR", "Output": "Match bypass" } },
+            { "slot": "comp2", "vendor": "Waves", "plugin": "CLA-2A", "purpose": "Pad", "settings": { "Mode": "Compress", "Peak Reduction": "~60 (5 dB GR)", "Gain": "Make up" } },
+            { "slot": "toneEq", "vendor": "Waves", "plugin": "SSL E-Channel", "purpose": "Slightly darker than lead", "settings": { "EQ Type": "Brown (G)", "HMF": "3.5 kHz, -1 dB, Q 1.0", "HF": "12 kHz shelf, +0.5 dB", "Dynamics": "Bypassed" } },
+            { "slot": "deesser", "vendor": "Waves", "plugin": "Renaissance DeEsser", "purpose": "Hard de-ess", "settings": { "Frequency": "7 kHz", "Mode": "Wide", "Threshold": "8 dB reduction", "Range": "-12 dB" } },
+            { "slot": "air", "vendor": "Slate Digital", "plugin": "Fresh Air", "purpose": "Some air", "settings": { "Mid Air": "5%", "High Air": "15%", "Trim": "0 dB" } }
+          ],
+          "sends": {
+            "delay": { "type": "delay", "busName": "Delay - Bouncy Dotted", "sendLevel": "-22 dB", "purpose": "Low", "chain": [
+              { "slot": "fx", "vendor": "Waves", "plugin": "H-Delay", "purpose": "Same bus as lead", "settings": { "Sync": "Host", "Delay": "1/8D = {ms:1/8D}", "Feedback": "25%", "Mix": "100% wet" } } ] },
+            "reverb": { "type": "reverb", "busName": "Reverb - BG Hall", "sendLevel": "-12 dB", "purpose": "Bright hall", "chain": [
+              { "slot": "fx", "vendor": "Slate Digital", "plugin": "Verbsuite Classics", "purpose": "Hall", "settings": { "Model": "Hall", "Decay": "2.4 s", "Pre-Delay": "1/32 = {ms:1/32}", "HPF": "350 Hz", "LPF": "9 kHz", "Mix": "100% wet" } } ] },
+            "fx": { "type": "fx", "busName": "FX - Wide Doubler", "sendLevel": "-10 dB", "purpose": "Width", "chain": [
+              { "slot": "fx", "vendor": "Waves", "plugin": "Doubler", "purpose": "Spread", "settings": { "Version": "Doubler2", "Voice 1": "Delay 11 ms, Detune -10 cents, Pan L85", "Voice 2": "Delay 19 ms, Detune +10 cents, Pan R85", "Dry": "Off", "Wet": "0 dB" } } ] }
+          }
+        }
+      },
+      "mixTips": [
+        "High voices plus bright EQ can turn painful. If anything stings on earbuds, lower the F6 4 kHz dynamic threshold first, then Fresh Air High Air.",
+        "The SSL LF bell at 200 Hz gives a high voice some body. Remove it for deeper voices.",
+        "Dotted-eighth delays should bounce between drill hi-hats. On pop-leaning beats with straight hats, try 1/8 instead.",
+        "Loud doubles at -7 dB make the hook huge. Check in mono that the lead still sits on top.",
+        "Nasal tones on high notes: lower the F6 1 kHz dynamic threshold until the honk eases.",
+        "If the vocal sounds too glossy for a darker drill beat, set the SSL HF shelf to +1.5 dB and Fresh Air to 25/20."
+      ]
     }
   ]
 }
