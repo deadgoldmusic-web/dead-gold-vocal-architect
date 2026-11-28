@@ -114,7 +114,7 @@ void SendsPanel::paint (juce::Graphics& g)
         auto head = inner.removeFromTop (kHeader - 6).withTrimmedRight (60);
         g.setColour (bus.levelAdjusted ? Colours::goldBright : typeCol);
         g.setFont (juce::Font (juce::FontOptions (10.5f, juce::Font::bold)));
-        g.drawText (bus.type.toUpperCase() + "  /  SEND " + bus.sendLevel + (bus.preFader ? "  PRE" : "") + (bus.levelAdjusted ? "  (AI)" : ""),
+        g.drawText (bus.type.toUpperCase() + "  /  SEND " + bus.sendLevel + (bus.preFader ? "  PRE" : "") + (bus.levelAdjusted ? "  (edited)" : ""),
                     head.removeFromTop (16), juce::Justification::centredLeft, true);
         g.setColour (Colours::text);
         g.setFont (juce::Font (juce::FontOptions (14.0f, juce::Font::bold)));

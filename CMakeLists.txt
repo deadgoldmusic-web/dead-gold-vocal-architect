@@ -110,6 +110,8 @@ target_sources(DeadGoldVocalArchitect PRIVATE
     Source/UI/ChainView.cpp
     Source/UI/SendsPanel.cpp
     Source/UI/AssistantPanel.cpp
+    Source/UI/RackView.cpp
+    Source/UI/PluginEditPanel.cpp
     Source/Analysis/AnalysisService.cpp
     Source/Host/PluginInventory.cpp
     Source/Host/HostEngine.cpp)

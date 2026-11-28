@@ -178,6 +178,48 @@ VocalArchitectEditor::VocalArchitectEditor (VocalArchitectProcessor& p)
 
     browser.onSelect = [this] (const juce::String& id) { selectTemplate (id); };
     browser.onSaveRequested = [this] { saveAsTemplate(); };
+
+    // ---- Vocal rack view
+    rackButton.setClickingTogglesState (true);
+    rackButton.setTooltip ("Show the chain as a vocal rack. Click any unit to edit that plugin.");
+    rackButton.onClick = [this] { setRackMode (rackButton.getToggleState()); };
+    addAndMakeVisible (rackButton);
+    rackViewport.setViewedComponent (&rackView, false);
+    rackViewport.setScrollBarsShown (true, false);
+    addChildComponent (rackViewport);
+    rackView.onUnitClicked = [this] (const dg::RackUnitRef& ref) { openUnitEditor (ref); };
+    rackView.isHosted = [this] (const dg::ResolvedStep& st) { return canOpenHosted (st); };
+
+    editPanel.onBack = [this] { editPanel.setVisible (false); };
+    editPanel.onStatus = [this] (const juce::String& m) { setStatus (m); };
+    editPanel.onApply = [this] (const dg::RackUnitRef& ref, const std::map<juce::String, juce::String>& changed)
+    {
+        auto e = proc.getChainEdits();
+        for (auto& [name, value] : changed)
+            e.overrides[name == "__sendLevel" ? dg::ChainEdits::sendLevelKey (ref.busKey) : ref.overrideKey (name)] = value;
+        proc.setChainEdits (e);
+        refresh();
+        setStatus ("Updated " + juce::String ((int) changed.size()) + " setting(s). Edited values show in gold everywhere.");
+    };
+    editPanel.onReset = [this] (const dg::RackUnitRef& ref)
+    {
+        auto e = proc.getChainEdits();
+        for (auto it = e.overrides.begin(); it != e.overrides.end();)
+            it = (it->first.startsWith (ref.overridePrefix()) || (ref.isSend && ref.chainIndex == 0 && it->first == dg::ChainEdits::sendLevelKey (ref.busKey)))
+                     ? e.overrides.erase (it) : std::next (it);
+        proc.setChainEdits (e);
+        refresh();
+        setStatus ("Plugin reset to the template values");
+    };
+    editPanel.onPower = [this] (const dg::RackUnitRef& ref, bool enabled)
+    {
+        auto e = proc.getChainEdits();
+        if (enabled) e.disabled.erase (ref.templateIndex); else e.disabled.insert (ref.templateIndex);
+        proc.setChainEdits (e);
+        refresh();
+    };
+    editPanel.onOpenPlugin = [this] (const dg::RackUnitRef& ref) { if (! ref.isSend) proc.getHost().openEditor (ref.templateIndex); };
+    addChildComponent (editPanel);
     browser.onContextMenu = [this] (const juce::String& id) { showTemplateMenu (id); };
     addAndMakeVisible (browser);
 
@@ -284,6 +326,7 @@ VocalArchitectEditor::VocalArchitectEditor (VocalArchitectProcessor& p)
 
     if (auto* t = proc.getSelectedTemplate())
         browser.setSelectedId (t->id);
+    setRackMode (proc.state.getProperty ("viewMode").toString() == "rack");
     refresh();
     startTimerHz (2);
 }
@@ -329,6 +372,17 @@ void VocalArchitectEditor::refresh()
     chainView.layoutCards (chainViewport.getMaximumVisibleWidth());
     sendsPanel.setRecipe (current);
     sendsPanel.layoutContent (sendsViewport.getMaximumVisibleWidth());
+    rackView.setRecipe (current);
+    rackView.layoutUnits (rackViewport.getMaximumVisibleWidth());
+    if (editPanel.isVisible())
+    {
+        dg::ResolvedStep st;
+        juce::String level;
+        if (findUnit (editPanel.getRef(), st, level))
+            editPanel.show (editPanel.getRef(), st, level, canOpenHosted (st) && ! editPanel.getRef().isSend);
+        else
+            editPanel.setVisible (false);
+    }
 
     auto errors = proc.getLibrary().getErrors();
     if (! errors.isEmpty())
@@ -522,6 +576,11 @@ void VocalArchitectEditor::resized()
     chainView.layoutCards (chainViewport.getMaximumVisibleWidth());
     sendsPanel.layoutContent (sendsViewport.getMaximumVisibleWidth());
 
+    rackButton.setBounds (centrePanel.getRight() - 96, centrePanel.getY() + 4, 86, 22);
+    rackViewport.setBounds (chainViewport.getBounds());
+    rackView.layoutUnits (rackViewport.getMaximumVisibleWidth());
+    editPanel.setBounds (centrePanel.reduced (6));
+
     assistantPanel.setBounds (getLocalBounds().withTrimmedTop (headerArea.getBottom()));
 }
 
@@ -630,7 +689,7 @@ void VocalArchitectEditor::applyAdjustments (const std::vector<dg::VocalAssistan
     proc.setChainEdits (e);
     assistantPanel.setVisible (false);
     refresh();
-    setStatus ("Applied " + juce::String (applied) + " assistant change(s). Changed settings are marked AI on the cards. Reset chain undoes them.");
+    setStatus ("Applied " + juce::String (applied) + " assistant change(s). Changed settings show in gold. Reset chain undoes them.");
 }
 
 void VocalArchitectEditor::showAnalysisMenu (dg::AnalysisService::Mode mode, juce::Component& target)
@@ -945,4 +1004,56 @@ void VocalArchitectEditor::showTemplateMenu (const juce::String& id)
                 }));
         }
     });
+}
+
+//==============================================================================
+// Vocal rack
+void VocalArchitectEditor::setRackMode (bool rack)
+{
+    rackButton.setToggleState (rack, juce::dontSendNotification);
+    proc.state.setProperty ("viewMode", rack ? "rack" : "cards", nullptr);
+    chainViewport.setVisible (! rack);
+    rackViewport.setVisible (rack);
+    if (! rack)
+        editPanel.setVisible (false);
+    rackView.layoutUnits (rackViewport.getMaximumVisibleWidth());
+}
+
+bool VocalArchitectEditor::findUnit (const dg::RackUnitRef& ref, dg::ResolvedStep& out, juce::String& sendLevel) const
+{
+    if (! ref.isSend)
+    {
+        for (auto& st : current.chain)
+            if (st.templateIndex == ref.templateIndex) { out = st; return true; }
+        return false;
+    }
+    for (auto& bus : current.sends)
+        if (bus.key == ref.busKey && juce::isPositiveAndBelow (ref.chainIndex, (int) bus.chain.size()))
+        {
+            out = bus.chain[(size_t) ref.chainIndex];
+            sendLevel = bus.sendLevel;
+            return true;
+        }
+    return false;
+}
+
+bool VocalArchitectEditor::canOpenHosted (const dg::ResolvedStep& st) const
+{
+    auto& host = proc.getHost();
+    if (! host.isActive())
+        return false;
+    auto it = host.getStepInfo().find (st.templateIndex);
+    return it != host.getStepInfo().end()
+        && (it->second.state == dg::HostStepInfo::State::loaded || it->second.state == dg::HostStepInfo::State::substitute);
+}
+
+void VocalArchitectEditor::openUnitEditor (const dg::RackUnitRef& ref)
+{
+    dg::ResolvedStep st;
+    juce::String level;
+    if (! findUnit (ref, st, level))
+        return;
+    editPanel.show (ref, st, level, ! ref.isSend && canOpenHosted (st));
+    editPanel.setVisible (true);
+    editPanel.toFront (true);
 }

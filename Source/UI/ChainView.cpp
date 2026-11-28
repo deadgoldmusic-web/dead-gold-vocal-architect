@@ -160,7 +160,7 @@ void ChainCard::paint (juce::Graphics& g)
         const bool ai = step.adjusted.contains (name);
         g.setColour ((ai ? Colours::goldBright : Colours::textDim).withAlpha (alpha));
         g.setFont (ai ? juce::Font (juce::FontOptions (12.0f, juce::Font::bold)) : labelFont());
-        g.drawText (ai ? "AI  " + name : name, row.withWidth (nameColW - 8).withHeight (18), juce::Justification::centredLeft, true);
+        g.drawText (ai ? juce::String (juce::CharPointer_UTF8 ("\xe2\x80\xa2 ")) + name : name, row.withWidth (nameColW - 8).withHeight (18), juce::Justification::centredLeft, true);
 
         g.setOpacity (alpha);
         tl.draw (g, row.withTrimmedLeft (nameColW).toFloat().withTrimmedTop (1.0f));

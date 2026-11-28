@@ -6,6 +6,8 @@
 #include "UI/ChainView.h"
 #include "UI/SendsPanel.h"
 #include "UI/AssistantPanel.h"
+#include "UI/RackView.h"
+#include "UI/PluginEditPanel.h"
 
 /** Shows the loaded style's black & white name cover; click opens the cover-grid dropdown. */
 class StylePickerButton : public juce::Component,
@@ -83,6 +85,10 @@ private:
     juce::Viewport chainViewport, sendsViewport;
     dg::ChainView chainView;
     dg::SendsPanel sendsPanel;
+    juce::TextButton rackButton { "RACK" };
+    juce::Viewport rackViewport;
+    dg::RackView rackView;
+    dg::PluginEditPanel editPanel;
 
     // bottom bar
     juce::TextButton copyButton { "Copy recipe" }, txtButton { "TXT" }, jsonButton { "JSON" }, pdfButton { "PDF" },
@@ -90,6 +96,10 @@ private:
     juce::ToggleButton ownedOnly { "Only plugins I own" };
     juce::TextButton scanButton { "Scan plugins" }, hostButton { "HOST MODE" };
     void showScanMenu();
+    void setRackMode (bool);
+    bool findUnit (const dg::RackUnitRef&, dg::ResolvedStep&, juce::String& sendLevel) const;
+    void openUnitEditor (const dg::RackUnitRef&);
+    bool canOpenHosted (const dg::ResolvedStep&) const;
     void saveAsTemplate();
     void finishSave (int result);
     void showTemplateMenu (const juce::String& id);

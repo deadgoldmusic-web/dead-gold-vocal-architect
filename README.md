@@ -20,6 +20,20 @@ Pick an artist-inspired style, the song key, BPM and vocal role (Lead, Doubles, 
 - **Bottom:** Copy recipe, export TXT / JSON / PDF (exports honour your card order and on/off), templates folder, reload. *Show only plugins I own* switches on in Host Mode.
 - Resizable from 1100×760 up to 2600×1700; JUCE handles high-DPI scaling.
 
+## The Vocal Rack
+Click **RACK** (top-right of the Vocal Chain panel) to see the template as a hardware-style vocal rack:
+- **The units:** every insert is a 1U unit in chain order, with a power LED, the plugin name on the faceplate and small screens showing its first settings. Each send bus (delay / reverb / FX) follows with its own units.
+- **Editing:** **click any unit** to open it. Every setting is an editable field, including the send level on send units. Then:
+  - **Apply changes** saves your edits;
+  - **Reset to template** removes your edits on that plugin;
+  - **ON/OFF** switches an insert on or off;
+  - **Copy** copies its settings;
+  - in Host Mode, **Open plugin window** opens the real plugin. A gold lamp on a unit means it's loaded.
+- **Where edits go:** they're stored the same way as accepted AI Assistant changes. They show in gold on the rack, the cards and the sends panel, they're included in every export, they're saved with the session, and **Save as My Template** keeps them. **Reset chain** clears everything.
+- **Note:** an edited value is saved exactly as typed, so an edited delay time no longer follows the BPM.
+
+![Vocal rack](docs/preview-rack.png)
+
 ![Style dropdown](docs/preview-style-dropdown.png)
 
 ## Key detection + AI Assistant (predictive)
