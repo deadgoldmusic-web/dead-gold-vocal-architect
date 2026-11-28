@@ -6,8 +6,19 @@ Pick an artist-inspired style, the song key, BPM and vocal role (Lead, Doubles, 
 
 | Mode | Status |
 |---|---|
-| **A: Recipe Mode** (works on any system) | Core engine, exports and first editor done. Full card UI is next. |
+| **A: Recipe Mode** (works on any system) | Done: 45 templates, vocal-booth UI, cards, sends, exports |
 | **B: Host Mode** (scans and loads your Waves/Slate plugins) | Planned. Palette + alternative-matching data already in place. |
+
+![Vocal booth UI](docs/preview-booth-ui.png)
+
+## The UI
+- **Booth look:** wedge-foam walls, mic + pop filter under a spotlight, ON AIR light showing the current role.
+- **Style picker (top left):** click the cover to open a grid of black & white name covers (alphabetical, top-to-bottom). Drop your own PNG into the Artwork folder to replace a generated cover (it's shown in black & white too).
+- **Left:** search box and genre chips (Melodic Trap, Rage, R&B, Emo-Rap, Drill, Pop-Rap, Auto-Tune Classic).
+- **Centre:** one card per plugin in chain order, with every setting, an **ON/OFF** switch and a **Copy** button. Drag a card by its grip dots onto another card to reorder. Order and on/off are saved per style + role with your DAW session; **Reset order** restores the template.
+- **Right:** every send bus with its plugins and settings, plus the BPM-synced delay-time table. Delay times follow the host tempo when **Sync host** is on.
+- **Bottom:** Copy recipe, export TXT / JSON / PDF (exports honour your card order and on/off), templates folder, reload. *Show only plugins I own* switches on in Host Mode.
+- Resizable from 1100×760 up to 2600×1700; JUCE handles high-DPI scaling.
 
 ![Style dropdown](docs/preview-style-dropdown.png)
 

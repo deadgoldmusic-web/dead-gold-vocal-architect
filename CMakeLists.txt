@@ -101,7 +101,10 @@ target_sources(DeadGoldVocalArchitect PRIVATE
     ${DGVA_CORE_SOURCES}
     Source/PluginProcessor.cpp
     Source/PluginEditor.cpp
-    Source/UI/DeadGoldLookAndFeel.cpp)
+    Source/UI/DeadGoldLookAndFeel.cpp
+    Source/UI/StyleBrowser.cpp
+    Source/UI/ChainView.cpp
+    Source/UI/SendsPanel.cpp)
 
 target_include_directories(DeadGoldVocalArchitect PRIVATE Source)
 

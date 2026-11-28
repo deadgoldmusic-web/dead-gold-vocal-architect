@@ -51,6 +51,8 @@ public:
     dg::SessionContext getSessionContext() const;
     const dg::VocalTemplate* getSelectedTemplate() const;
     dg::ChainEdits getChainEdits() const;  // per template + role
+    void setChainEdits (const dg::ChainEdits&);
+    void resetChainEdits();
 
     /** 0 if the host has not reported a tempo yet. */
     double getHostBpm() const { return hostBpm.load(); }

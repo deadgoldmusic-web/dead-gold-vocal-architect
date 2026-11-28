@@ -5,7 +5,7 @@ namespace dg
 {
 DeadGoldLookAndFeel::DeadGoldLookAndFeel()
 {
-    setColourScheme ({ Colours::background, Colours::panel, Colours::card, Colours::outline,
+    setColourScheme ({ Colours::background, Colours::card, Colours::card, Colours::outline,
                        Colours::text, Colours::gold, Colours::background, Colours::goldDim, Colours::text });
 
     setColour (juce::ResizableWindow::backgroundColourId, Colours::background);
@@ -17,15 +17,16 @@ DeadGoldLookAndFeel::DeadGoldLookAndFeel()
     setColour (juce::ComboBox::outlineColourId, Colours::outline);
     setColour (juce::ComboBox::textColourId, Colours::text);
     setColour (juce::ComboBox::arrowColourId, Colours::gold);
-    setColour (juce::PopupMenu::backgroundColourId, Colours::panel);
+    setColour (juce::PopupMenu::backgroundColourId, juce::Colour (0xff0e0e10));
     setColour (juce::PopupMenu::highlightedBackgroundColourId, Colours::goldDim);
     setColour (juce::PopupMenu::textColourId, Colours::text);
     setColour (juce::PopupMenu::highlightedTextColourId, Colours::text);
-    setColour (juce::TextEditor::backgroundColourId, Colours::panel);
+    setColour (juce::TextEditor::backgroundColourId, Colours::card);
     setColour (juce::TextEditor::textColourId, Colours::text);
     setColour (juce::TextEditor::outlineColourId, Colours::outline);
     setColour (juce::TextEditor::focusedOutlineColourId, Colours::gold);
     setColour (juce::TextEditor::highlightColourId, Colours::goldDim);
+    setColour (juce::CaretComponent::caretColourId, Colours::gold);
     setColour (juce::Label::textColourId, Colours::text);
     setColour (juce::Slider::thumbColourId, Colours::gold);
     setColour (juce::Slider::trackColourId, Colours::goldDim);
@@ -33,8 +34,14 @@ DeadGoldLookAndFeel::DeadGoldLookAndFeel()
     setColour (juce::Slider::textBoxOutlineColourId, Colours::outline);
     setColour (juce::Slider::textBoxBackgroundColourId, Colours::card);
     setColour (juce::ToggleButton::tickColourId, Colours::gold);
+    setColour (juce::ToggleButton::tickDisabledColourId, Colours::textDim);
     setColour (juce::ToggleButton::textColourId, Colours::text);
     setColour (juce::ScrollBar::thumbColourId, Colours::goldDim);
+    setColour (juce::ListBox::backgroundColourId, juce::Colours::transparentBlack);
+    setColour (juce::ListBox::outlineColourId, juce::Colours::transparentBlack);
+    setColour (juce::TooltipWindow::backgroundColourId, Colours::card);
+    setColour (juce::TooltipWindow::textColourId, Colours::text);
+    setColour (juce::TooltipWindow::outlineColourId, Colours::goldDim);
 }
 
 void DeadGoldLookAndFeel::drawButtonBackground (juce::Graphics& g, juce::Button& b, const juce::Colour&, bool highlighted, bool down)
@@ -42,6 +49,8 @@ void DeadGoldLookAndFeel::drawButtonBackground (juce::Graphics& g, juce::Button&
     auto r = b.getLocalBounds().toFloat().reduced (0.5f);
     auto on = b.getToggleState();
     auto fill = on ? Colours::gold : (down ? Colours::goldDim : highlighted ? Colours::cardHover : Colours::card);
+    if (! b.isEnabled())
+        fill = fill.withAlpha (0.5f);
     g.setColour (fill);
     g.fillRoundedRectangle (r, 6.0f);
     g.setColour (on || highlighted ? Colours::gold : Colours::outline);
@@ -75,10 +84,206 @@ juce::Font DeadGoldLookAndFeel::getTextButtonFont (juce::TextButton&, int h)
 
 void DeadGoldLookAndFeel::drawPopupMenuBackground (juce::Graphics& g, int w, int h)
 {
-    g.fillAll (Colours::panel);
+    g.fillAll (juce::Colour (0xff0e0e10));
     g.setColour (Colours::goldDim);
     g.drawRect (0, 0, w, h, 1);
 }
+
+//==============================================================================
+namespace Booth
+{
+juce::Image renderFoam (juce::Point<int> size, float scale)
+{
+    const int w = juce::jmax (1, (int) (size.x * scale)), h = juce::jmax (1, (int) (size.y * scale));
+    juce::Image img (juce::Image::RGB, w, h, false);
+    juce::Graphics g (img);
+    g.addTransform (juce::AffineTransform::scale (scale));
+
+    const float cell = 40.0f;   // one foam wedge block
+    const juce::Colour hi (0xff2a2a2e), mid (0xff17171a), lo (0xff060607);
+
+    for (int j = 0; j * cell < (float) size.y + cell; ++j)
+    {
+        for (int i = 0; i * cell < (float) size.x + cell; ++i)
+        {
+            const float x = (float) i * cell, y = (float) j * cell;
+            const bool vertical = ((i + j) % 2) == 0;
+
+            // two wedges per block, lit from the top-left
+            for (int k = 0; k < 2; ++k)
+            {
+                juce::Rectangle<float> r = vertical
+                    ? juce::Rectangle<float> (x + (float) k * cell * 0.5f, y, cell * 0.5f, cell)
+                    : juce::Rectangle<float> (x, y + (float) k * cell * 0.5f, cell, cell * 0.5f);
+
+                juce::ColourGradient grad = vertical
+                    ? juce::ColourGradient (hi, r.getX(), r.getY(), lo, r.getRight(), r.getY(), false)
+                    : juce::ColourGradient (hi, r.getX(), r.getY(), lo, r.getX(), r.getBottom(), false);
+                grad.addColour (0.45, mid);
+                g.setGradientFill (grad);
+                g.fillRect (r);
+            }
+            g.setColour (juce::Colours::black.withAlpha (0.55f));
+            g.drawRect (juce::Rectangle<float> (x, y, cell, cell), 1.0f);
+        }
+    }
+
+    // soft spotlight from above, darker edges (booth vignette)
+    juce::ColourGradient spot (juce::Colours::white.withAlpha (0.06f), (float) size.x * 0.5f, 0.0f,
+                               juce::Colours::black.withAlpha (0.55f), (float) size.x * 0.5f, (float) size.y * 1.1f, true);
+    g.setGradientFill (spot);
+    g.fillRect (0.0f, 0.0f, (float) size.x, (float) size.y);
+    return img;
+}
+
+void drawMic (juce::Graphics& g, juce::Rectangle<float> area, juce::Colour body, juce::Colour accent)
+{
+    // proportions for a large-diaphragm condenser in a ring shock mount
+    auto a = area.withSizeKeepingCentre (juce::jmin (area.getWidth(), area.getHeight() * 0.55f), area.getHeight());
+    const float w = a.getWidth(), h = a.getHeight();
+
+    auto capsule = juce::Rectangle<float> (a.getX() + w * 0.22f, a.getY(), w * 0.56f, h * 0.62f);
+    auto ring    = capsule.expanded (w * 0.12f, -h * 0.08f).withTrimmedTop (h * 0.12f);
+    auto stem    = juce::Rectangle<float> (a.getCentreX() - w * 0.05f, capsule.getBottom(), w * 0.10f, h * 0.22f);
+    auto base    = juce::Rectangle<float> (a.getCentreX() - w * 0.30f, stem.getBottom(), w * 0.60f, h * 0.06f);
+
+    g.setColour (accent.withAlpha (0.9f));
+    g.drawRoundedRectangle (ring, ring.getWidth() * 0.45f, juce::jmax (1.0f, w * 0.035f));
+
+    juce::ColourGradient grad (body.brighter (0.35f), capsule.getX(), capsule.getY(), body.darker (0.6f), capsule.getRight(), capsule.getY(), false);
+    g.setGradientFill (grad);
+    g.fillRoundedRectangle (capsule, capsule.getWidth() * 0.5f);
+
+    // grille lines on the head
+    g.setColour (juce::Colours::black.withAlpha (0.45f));
+    auto grille = capsule.reduced (capsule.getWidth() * 0.16f, capsule.getHeight() * 0.08f).withHeight (capsule.getHeight() * 0.48f);
+    for (int i = 1; i < 7; ++i)
+    {
+        auto y = grille.getY() + grille.getHeight() * (float) i / 7.0f;
+        g.drawHorizontalLine ((int) y, grille.getX(), grille.getRight());
+    }
+    g.setColour (accent);
+    g.fillRect (capsule.getX() + capsule.getWidth() * 0.1f, capsule.getY() + capsule.getHeight() * 0.58f,
+                capsule.getWidth() * 0.8f, juce::jmax (1.0f, h * 0.012f));
+
+    g.setColour (body.darker (0.3f));
+    g.fillRect (stem);
+    g.fillRoundedRectangle (base, base.getHeight() * 0.5f);
+}
+
+void drawPopFilter (juce::Graphics& g, juce::Rectangle<float> a, juce::Colour ring)
+{
+    auto disc = a.withSizeKeepingCentre (juce::jmin (a.getWidth(), a.getHeight()), juce::jmin (a.getWidth(), a.getHeight()));
+    // mesh
+    g.setColour (juce::Colours::black.withAlpha (0.55f));
+    g.fillEllipse (disc);
+    juce::Path clip;
+    clip.addEllipse (disc);
+    {
+        juce::Graphics::ScopedSaveState s (g);
+        g.reduceClipRegion (clip);
+        g.setColour (juce::Colours::white.withAlpha (0.10f));
+        for (float x = disc.getX(); x < disc.getRight(); x += 3.0f)
+            g.drawVerticalLine ((int) x, disc.getY(), disc.getBottom());
+        for (float y = disc.getY(); y < disc.getBottom(); y += 3.0f)
+            g.drawHorizontalLine ((int) y, disc.getX(), disc.getRight());
+    }
+    g.setColour (ring);
+    g.drawEllipse (disc, juce::jmax (1.5f, disc.getWidth() * 0.05f));
+    // gooseneck
+    juce::Path neck;
+    neck.startNewSubPath (disc.getCentreX(), disc.getBottom());
+    neck.cubicTo (disc.getCentreX(), disc.getBottom() + disc.getHeight() * 0.4f,
+                  disc.getRight() + disc.getWidth() * 0.3f, disc.getBottom() + disc.getHeight() * 0.2f,
+                  disc.getRight() + disc.getWidth() * 0.45f, disc.getBottom() + disc.getHeight() * 0.7f);
+    g.setColour (juce::Colour (0xff3a3a3e));
+    g.strokePath (neck, juce::PathStrokeType (juce::jmax (1.5f, disc.getWidth() * 0.06f)));
+}
+
+void drawMicScene (juce::Graphics& g, juce::Rectangle<float> a)
+{
+    // spotlight cone from the ceiling
+    juce::ColourGradient cone (Colours::goldBright.withAlpha (0.22f), a.getCentreX(), a.getY(),
+                               juce::Colours::transparentBlack, a.getCentreX(), a.getBottom(), false);
+    juce::Path beam;
+    beam.startNewSubPath (a.getCentreX() - a.getWidth() * 0.12f, a.getY());
+    beam.lineTo (a.getCentreX() + a.getWidth() * 0.12f, a.getY());
+    beam.lineTo (a.getRight(), a.getBottom());
+    beam.lineTo (a.getX(), a.getBottom());
+    beam.closeSubPath();
+    g.setGradientFill (cone);
+    g.fillPath (beam);
+
+    // floor glow
+    g.setColour (Colours::gold.withAlpha (0.10f));
+    g.fillEllipse (a.getX() + a.getWidth() * 0.1f, a.getBottom() - a.getHeight() * 0.10f, a.getWidth() * 0.8f, a.getHeight() * 0.08f);
+
+    auto micArea = a.reduced (a.getWidth() * 0.08f, a.getHeight() * 0.06f).withTrimmedLeft (a.getWidth() * 0.22f);
+    drawMic (g, micArea, juce::Colour (0xffb8b8b8), Colours::gold);
+
+    auto pop = juce::Rectangle<float> (a.getX() + a.getWidth() * 0.02f, a.getY() + a.getHeight() * 0.10f,
+                                       a.getWidth() * 0.42f, a.getWidth() * 0.42f);
+    drawPopFilter (g, pop, juce::Colour (0xff4a4a50));
+}
+
+void drawBoothFrame (juce::Graphics& g, juce::Rectangle<float> b)
+{
+    // warm ceiling light strip
+    juce::ColourGradient warm (Colours::goldBright.withAlpha (0.18f), b.getCentreX(), b.getY(),
+                               juce::Colours::transparentBlack, b.getCentreX(), b.getY() + b.getHeight() * 0.35f, true);
+    g.setGradientFill (warm);
+    g.fillRect (b.withHeight (b.getHeight() * 0.35f));
+
+    // dark wood trim around the booth walls
+    const float t = 7.0f;
+    juce::ColourGradient wood (juce::Colour (0xff3b2716), b.getX(), b.getY(), juce::Colour (0xff1a110a), b.getRight(), b.getBottom(), false);
+    wood.addColour (0.5, juce::Colour (0xff2c1d10));
+    g.setGradientFill (wood);
+    juce::Path frame;
+    frame.addRectangle (b);
+    frame.addRectangle (b.reduced (t));
+    frame.setUsingNonZeroWinding (false);
+    g.fillPath (frame);
+    g.setColour (juce::Colours::black.withAlpha (0.6f));
+    g.drawRect (b.reduced (t), 1.0f);
+    g.setColour (Colours::goldDim.withAlpha (0.35f));
+    g.drawRect (b.reduced (1.0f), 1.0f);
+}
+
+void drawOnAirLight (juce::Graphics& g, juce::Rectangle<float> r, bool lit, const juce::String& label)
+{
+    if (lit)
+    {
+        g.setColour (Colours::onAir.withAlpha (0.25f));
+        g.fillRoundedRectangle (r.expanded (4.0f), 8.0f);
+    }
+    g.setColour (lit ? Colours::onAir : juce::Colour (0xff3a1513));
+    g.fillRoundedRectangle (r, 5.0f);
+    g.setColour (juce::Colours::black.withAlpha (0.6f));
+    g.drawRoundedRectangle (r, 5.0f, 1.5f);
+    g.setColour (lit ? juce::Colours::white : juce::Colour (0xff7a4a46));
+    g.setFont (juce::Font (juce::FontOptions (r.getHeight() * 0.48f, juce::Font::bold)));
+    g.drawText (label, r, juce::Justification::centred);
+}
+
+void drawGlassPanel (juce::Graphics& g, juce::Rectangle<float> r, const juce::String& title)
+{
+    g.setColour (juce::Colours::black.withAlpha (0.35f));
+    g.fillRoundedRectangle (r.translated (0.0f, 3.0f), 10.0f);   // drop shadow
+    g.setColour (Colours::panel);
+    g.fillRoundedRectangle (r, 10.0f);
+    g.setColour (Colours::goldDim.withAlpha (0.8f));
+    g.drawRoundedRectangle (r, 10.0f, 1.0f);
+
+    if (title.isNotEmpty())
+    {
+        auto t = r.removeFromTop (28.0f).reduced (12.0f, 0.0f);
+        g.setColour (Colours::gold);
+        g.setFont (juce::Font (juce::FontOptions (12.0f, juce::Font::bold)));
+        g.drawText (title.toUpperCase(), t, juce::Justification::centredLeft);
+    }
+}
+} // namespace Booth
 
 //==============================================================================
 juce::File ArtworkCache::findUserArtwork (const VocalTemplate& t)
@@ -100,6 +305,20 @@ juce::File ArtworkCache::findUserArtwork (const VocalTemplate& t)
     return {};
 }
 
+juce::Image ArtworkCache::toBlackAndWhite (const juce::Image& src)
+{
+    auto img = src.convertedToFormat (juce::Image::ARGB);
+    juce::Image::BitmapData bd (img, juce::Image::BitmapData::readWrite);
+    for (int y = 0; y < bd.height; ++y)
+        for (int x = 0; x < bd.width; ++x)
+        {
+            auto c = bd.getPixelColour (x, y);
+            auto l = (juce::uint8) juce::jlimit (0, 255, (int) (0.299f * c.getRed() + 0.587f * c.getGreen() + 0.114f * c.getBlue()));
+            bd.setPixelColour (x, y, juce::Colour (l, l, l, c.getAlpha()));
+        }
+    return img;
+}
+
 juce::Image ArtworkCache::get (const VocalTemplate& t, int size)
 {
     auto key = t.id + "@" + juce::String (size);
@@ -112,10 +331,9 @@ juce::Image ArtworkCache::get (const VocalTemplate& t, int size)
         auto src = juce::ImageFileFormat::loadFrom (f);
         if (src.isValid())
         {
-            // centre-crop to a square, then scale
             auto side = juce::jmin (src.getWidth(), src.getHeight());
             auto crop = src.getClippedImage ({ (src.getWidth() - side) / 2, (src.getHeight() - side) / 2, side, side });
-            img = crop.rescaled (size, size, juce::Graphics::highResamplingQuality);
+            img = toBlackAndWhite (crop.rescaled (size, size, juce::Graphics::highResamplingQuality));
         }
     }
     if (! img.isValid())
@@ -127,43 +345,44 @@ juce::Image ArtworkCache::get (const VocalTemplate& t, int size)
 
 juce::Image ArtworkCache::generateCover (const VocalTemplate& t, int size)
 {
+    // Black & white catalogue cover: the name is the artwork.
     juce::Image img (juce::Image::ARGB, size, size, true);
     juce::Graphics g (img);
     const auto s = (float) size;
+    const auto bounds = juce::Rectangle<float> (0, 0, s, s);
 
-    auto accent = t.accentColour.isNotEmpty() ? juce::Colour::fromString ("ff" + t.accentColour.trimCharactersAtStart ("#"))
-                                              : Colours::gold;
+    juce::ColourGradient bg (juce::Colour (0xff1c1c1c), 0.0f, 0.0f, juce::Colour (0xff050505), s, s, false);
+    g.setGradientFill (bg);
+    g.fillRoundedRectangle (bounds, s * 0.06f);
 
-    // background: accent glow fading into black
-    juce::ColourGradient grad (accent.withMultipliedBrightness (0.9f), s * 0.25f, s * 0.2f,
-                               Colours::background, s, s, true);
-    g.setGradientFill (grad);
-    g.fillRoundedRectangle (0, 0, s, s, s * 0.08f);
+    // subtle diagonal grain lines for texture
+    g.setColour (juce::Colours::white.withAlpha (0.035f));
+    for (float d = -s; d < s; d += s * 0.045f)
+        g.drawLine (d, s, d + s, 0.0f, 1.0f);
 
-    // gold frame
-    g.setColour (Colours::gold.withAlpha (0.85f));
-    g.drawRoundedRectangle (s * 0.04f, s * 0.04f, s * 0.92f, s * 0.92f, s * 0.06f, juce::jmax (1.0f, s * 0.012f));
+    // white frame
+    g.setColour (juce::Colours::white.withAlpha (0.85f));
+    g.drawRoundedRectangle (bounds.reduced (s * 0.045f), s * 0.04f, juce::jmax (1.0f, s * 0.008f));
 
-    // initials
-    auto source = t.inspiredBy.isNotEmpty() ? t.inspiredBy : t.displayName;
-    juce::String initials;
-    for (auto& w : juce::StringArray::fromTokens (source, " -", ""))
-        if (w.isNotEmpty() && initials.length() < 2 && juce::CharacterFunctions::isLetterOrDigit (w[0]))
-            initials << w.substring (0, 1).toUpperCase();
+    const auto name = (t.inspiredBy.isNotEmpty() ? t.inspiredBy : t.displayName).toUpperCase();
 
-    g.setColour (Colours::text);
-    g.setFont (juce::Font (juce::FontOptions (s * 0.38f, juce::Font::bold)));
-    g.drawText (initials, juce::Rectangle<float> (0, s * 0.12f, s, s * 0.55f), juce::Justification::centred);
+    // name, as large as fits on up to 3 lines
+    auto nameArea = juce::Rectangle<float> (s * 0.1f, s * 0.18f, s * 0.8f, s * 0.5f);
+    g.setColour (juce::Colours::white);
+    g.setFont (juce::Font (juce::FontOptions (s * 0.2f, juce::Font::bold)));
+    g.drawFittedText (name, nameArea.toNearestInt(), juce::Justification::centred, 3, 0.55f);
 
-    // label strip
-    g.setColour (Colours::gold);
-    g.setFont (juce::Font (juce::FontOptions (juce::jmax (7.0f, s * 0.085f), juce::Font::bold)));
-    g.drawFittedText (source.toUpperCase(), juce::Rectangle<int> ((int) (s * 0.08f), (int) (s * 0.68f), (int) (s * 0.84f), (int) (s * 0.14f)),
-                      juce::Justification::centred, 1, 0.6f);
-
-    g.setColour (Colours::textDim);
-    g.setFont (juce::Font (juce::FontOptions (juce::jmax (6.0f, s * 0.06f))));
-    g.drawText ("VOCAL ARCHITECT", juce::Rectangle<float> (0, s * 0.82f, s, s * 0.1f), juce::Justification::centred);
+    // rule + small caption
+    g.setColour (juce::Colours::white.withAlpha (0.5f));
+    g.fillRect (s * 0.3f, s * 0.72f, s * 0.4f, juce::jmax (1.0f, s * 0.006f));
+    g.setColour (juce::Colours::white.withAlpha (0.65f));
+    g.setFont (juce::Font (juce::FontOptions (juce::jmax (6.0f, s * 0.055f))));
+    g.drawFittedText ("VOCAL PRESET", juce::Rectangle<float> (0, s * 0.75f, s, s * 0.08f).toNearestInt(),
+                      juce::Justification::centred, 1, 0.7f);
+    g.setColour (juce::Colours::white.withAlpha (0.4f));
+    g.setFont (juce::Font (juce::FontOptions (juce::jmax (5.0f, s * 0.045f))));
+    g.drawFittedText ("DEAD GOLD", juce::Rectangle<float> (0, s * 0.84f, s, s * 0.07f).toNearestInt(),
+                      juce::Justification::centred, 1, 0.7f);
     return img;
 }
 

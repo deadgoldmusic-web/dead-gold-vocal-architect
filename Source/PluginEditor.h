@@ -2,9 +2,13 @@
 
 #include "PluginProcessor.h"
 #include "UI/DeadGoldLookAndFeel.h"
+#include "UI/StyleBrowser.h"
+#include "UI/ChainView.h"
+#include "UI/SendsPanel.h"
 
-/** Shows the selected style's cover art + name; click opens the cover-art dropdown. */
-class StylePickerButton : public juce::Component
+/** Shows the loaded style's black & white name cover; click opens the cover-grid dropdown. */
+class StylePickerButton : public juce::Component,
+                          public juce::SettableTooltipClient
 {
 public:
     StylePickerButton (VocalArchitectProcessor&, dg::ArtworkCache&);
@@ -21,9 +25,15 @@ private:
 };
 
 //==============================================================================
-/** Phase-1 editor: picker, top bar, live recipe preview and exports.
-    (The full card-based UI with drag-to-reorder lands in the UI phase.) */
+/** Recipe Mode editor, styled as a vocal booth:
+      header  : booth sign, ON AIR light, host tempo
+      top bar : style cover dropdown, role, key, scale, BPM
+      left    : searchable style list with genre chips
+      centre  : chain cards (drag to reorder, on/off, copy)
+      right   : sends & delay times
+      bottom  : exports, ownership filter (Host Mode), status, disclaimer */
 class VocalArchitectEditor : public juce::AudioProcessorEditor,
+                             public juce::DragAndDropContainer,
                              private juce::Timer
 {
 public:
@@ -36,23 +46,38 @@ public:
 private:
     void timerCallback() override;
     void refresh();
+    void selectTemplate (const juce::String& id);
     void exportAs (const juce::String& extension);
+    void setStatus (const juce::String&);
     dg::ResolvedRecipe buildRecipe() const;
 
     VocalArchitectProcessor& proc;
     dg::DeadGoldLookAndFeel lnf;
     dg::ArtworkCache artwork;
+    juce::TooltipWindow tooltips { this, 500 };
 
+    // booth graphics
+    juce::Image foam;
+    juce::Rectangle<int> headerArea, micArea, topBarArea, leftPanel, centrePanel, rightPanel, bottomBar, footerArea, recipeHeaderArea;
+    dg::ResolvedRecipe current;
+
+    // top bar
     StylePickerButton stylePicker { proc, artwork };
     juce::TextButton roleButtons[dg::numVocalRoles];
     juce::ComboBox keyBox, scaleBox;
     juce::Slider bpmSlider { juce::Slider::IncDecButtons, juce::Slider::TextBoxLeft };
-    juce::ToggleButton syncBpm { "Sync host BPM" };
-    juce::Label hostBpmLabel;
+    juce::ToggleButton syncBpm { "Sync host" };
 
-    juce::TextEditor recipeView;
-    juce::TextButton copyButton { "Copy recipe" }, txtButton { "Export TXT" }, jsonButton { "Export JSON" },
-                     pdfButton { "Export PDF" }, folderButton { "Templates folder" }, reloadButton { "Reload" };
+    // panels
+    dg::StyleBrowser browser { proc.getLibrary(), artwork };
+    juce::Viewport chainViewport, sendsViewport;
+    dg::ChainView chainView;
+    dg::SendsPanel sendsPanel;
+
+    // bottom bar
+    juce::TextButton copyButton { "Copy recipe" }, txtButton { "TXT" }, jsonButton { "JSON" }, pdfButton { "PDF" },
+                     resetButton { "Reset order" }, folderButton { "Templates folder" }, reloadButton { "Reload" };
+    juce::ToggleButton ownedOnly { "Show only plugins I own" };
     juce::Label statusLabel;
 
     std::unique_ptr<juce::FileChooser> chooser;

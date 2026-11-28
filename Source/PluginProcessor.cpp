@@ -102,6 +102,42 @@ dg::ChainEdits VocalArchitectProcessor::getChainEdits() const
     return e;
 }
 
+static juce::String editsKey (const VocalArchitectProcessor& p)
+{
+    auto* t = p.getSelectedTemplate();
+    return t == nullptr ? juce::String() : t->id + "/" + p.state.getProperty (VocalArchitectProcessor::idRole, "lead").toString();
+}
+
+void VocalArchitectProcessor::setChainEdits (const dg::ChainEdits& e)
+{
+    auto key = editsKey (*this);
+    if (key.isEmpty())
+        return;
+
+    auto edits = state.getOrCreateChildWithName (idEdits, nullptr);
+    auto node = edits.getChildWithProperty ("key", key);
+    if (! node.isValid())
+    {
+        node = juce::ValueTree ("Edit");
+        node.setProperty ("key", key, nullptr);
+        edits.appendChild (node, nullptr);
+    }
+
+    juce::StringArray order, disabled;
+    for (auto i : e.order) order.add (juce::String (i));
+    for (auto i : e.disabled) disabled.add (juce::String (i));
+    node.setProperty ("order", order.joinIntoString (","), nullptr);
+    node.setProperty ("disabled", disabled.joinIntoString (","), nullptr);
+}
+
+void VocalArchitectProcessor::resetChainEdits()
+{
+    auto edits = state.getChildWithName (idEdits);
+    auto node = edits.getChildWithProperty ("key", editsKey (*this));
+    if (node.isValid())
+        edits.removeChild (node, nullptr);
+}
+
 //==============================================================================
 void VocalArchitectProcessor::getStateInformation (juce::MemoryBlock& dest)
 {

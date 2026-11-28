@@ -7,44 +7,40 @@ using P = VocalArchitectProcessor;
 //==============================================================================
 namespace
 {
-/** One row in the cover-art dropdown. */
-class StyleMenuItem : public juce::PopupMenu::CustomComponent
+/** One tile in the cover-grid dropdown. */
+class CoverTile : public juce::PopupMenu::CustomComponent
 {
 public:
-    StyleMenuItem (const dg::VocalTemplate& t, juce::Image cover, bool selected)
-        : name (t.displayName), inspired (t.inspiredBy), tags (t.genreTags.joinIntoString ("  /  ")),
+    CoverTile (const dg::VocalTemplate& t, juce::Image cover, bool selected)
+        : name (t.inspiredBy.isNotEmpty() ? t.inspiredBy : t.displayName),
+          sub (t.inspiredBy.isNotEmpty() ? t.displayName : t.genreTags.joinIntoString (" / ")),
           image (std::move (cover)), isSelected (selected) {}
 
-    void getIdealSize (int& w, int& h) override { w = 380; h = 72; }
+    void getIdealSize (int& w, int& h) override { w = 150; h = 190; }
 
     void paint (juce::Graphics& g) override
     {
-        auto r = getLocalBounds().reduced (6, 4);
+        auto r = getLocalBounds().reduced (6);
         if (isItemHighlighted() || isSelected)
         {
             g.setColour (isItemHighlighted() ? dg::Colours::cardHover : dg::Colours::card);
-            g.fillRoundedRectangle (r.toFloat(), 6.0f);
-            g.setColour (dg::Colours::gold.withAlpha (isSelected ? 0.9f : 0.5f));
-            g.drawRoundedRectangle (r.toFloat(), 6.0f, 1.0f);
+            g.fillRoundedRectangle (r.toFloat(), 8.0f);
+            g.setColour (dg::Colours::gold.withAlpha (isSelected ? 1.0f : 0.6f));
+            g.drawRoundedRectangle (r.toFloat(), 8.0f, isSelected ? 2.0f : 1.0f);
         }
+        auto img = r.removeFromTop (r.getWidth()).reduced (6);
+        g.drawImage (image, img.toFloat(), juce::RectanglePlacement::centred);
 
-        auto imgArea = r.removeFromLeft (r.getHeight()).reduced (3);
-        g.drawImage (image, imgArea.toFloat(), juce::RectanglePlacement::centred);
-
-        r.removeFromLeft (10);
         g.setColour (dg::Colours::text);
-        g.setFont (juce::Font (juce::FontOptions (15.0f, juce::Font::bold)));
-        g.drawText (name, r.removeFromTop (r.getHeight() / 2).withTrimmedTop (4), juce::Justification::bottomLeft, true);
-        g.setFont (juce::Font (juce::FontOptions (12.0f)));
-        g.setColour (dg::Colours::gold);
-        if (inspired.isNotEmpty())
-            g.drawText ("Inspired by " + inspired, r.removeFromTop (16), juce::Justification::topLeft, true);
+        g.setFont (juce::Font (juce::FontOptions (13.0f, juce::Font::bold)));
+        g.drawText (name, r.removeFromTop (20), juce::Justification::centred, true);
         g.setColour (dg::Colours::textDim);
-        g.drawText (tags, r, juce::Justification::topLeft, true);
+        g.setFont (juce::Font (juce::FontOptions (10.5f)));
+        g.drawText (sub, r.removeFromTop (16), juce::Justification::centred, true);
     }
 
 private:
-    juce::String name, inspired, tags;
+    juce::String name, sub;
     juce::Image image;
     bool isSelected;
 };
@@ -54,6 +50,7 @@ private:
 StylePickerButton::StylePickerButton (VocalArchitectProcessor& p, dg::ArtworkCache& a) : proc (p), artwork (a)
 {
     setMouseCursor (juce::MouseCursor::PointingHandCursor);
+    setTooltip ("Choose a vocal style");
 }
 
 void StylePickerButton::paint (juce::Graphics& g)
@@ -61,14 +58,14 @@ void StylePickerButton::paint (juce::Graphics& g)
     auto r = getLocalBounds().toFloat().reduced (0.5f);
     g.setColour (isMouseOver() ? dg::Colours::cardHover : dg::Colours::card);
     g.fillRoundedRectangle (r, 8.0f);
-    g.setColour (isMouseOver() ? dg::Colours::gold : dg::Colours::outline);
+    g.setColour (isMouseOver() ? dg::Colours::gold : dg::Colours::goldDim);
     g.drawRoundedRectangle (r, 8.0f, 1.0f);
 
     auto* t = proc.getSelectedTemplate();
     if (t == nullptr)
         return;
 
-    auto area = getLocalBounds().reduced (6);
+    auto area = getLocalBounds().reduced (5);
     auto imgArea = area.removeFromLeft (area.getHeight());
     g.drawImage (artwork.get (*t, 192), imgArea.toFloat(), juce::RectanglePlacement::centred);
 
@@ -83,11 +80,12 @@ void StylePickerButton::paint (juce::Graphics& g)
 
     g.setColour (dg::Colours::text);
     g.setFont (juce::Font (juce::FontOptions (17.0f, juce::Font::bold)));
-    g.drawText (t->displayName, area.removeFromTop (area.getHeight() / 2), juce::Justification::bottomLeft, true);
-    g.setFont (juce::Font (juce::FontOptions (13.0f)));
+    g.drawText (t->inspiredBy.isNotEmpty() ? t->inspiredBy : t->displayName, area.removeFromTop (area.getHeight() / 2),
+                juce::Justification::bottomLeft, true);
+    g.setFont (juce::Font (juce::FontOptions (12.5f)));
     g.setColour (dg::Colours::gold);
-    g.drawText (t->inspiredBy.isNotEmpty() ? "Inspired by " + t->inspiredBy : t->genreTags.joinIntoString (" / "),
-                area, juce::Justification::topLeft, true);
+    g.drawText (t->inspiredBy.isNotEmpty() ? t->displayName : t->genreTags.joinIntoString (" / "), area,
+                juce::Justification::topLeft, true);
 }
 
 void StylePickerButton::mouseUp (const juce::MouseEvent& e)
@@ -98,30 +96,25 @@ void StylePickerButton::mouseUp (const juce::MouseEvent& e)
     auto& templates = proc.getLibrary().getTemplates();
     auto* current = proc.getSelectedTemplate();
 
-    // Group by first genre tag so the dropdown reads like a catalogue.
-    juce::StringArray groups;
-    for (auto& t : templates)
-        groups.addIfNotAlreadyThere (t.genreTags.isEmpty() ? juce::String ("Other") : t.genreTags[0]);
+    // Alphabetical by artist/style name; the popup fills columns top-to-bottom.
+    std::vector<size_t> order (templates.size());
+    for (size_t i = 0; i < order.size(); ++i) order[i] = i;
+    auto nameOf = [&templates] (size_t i) { auto& t = templates[i]; return t.inspiredBy.isNotEmpty() ? t.inspiredBy : t.displayName; };
+    std::sort (order.begin(), order.end(), [&] (size_t a, size_t b) { return nameOf (a).compareIgnoreCase (nameOf (b)) < 0; });
 
     juce::PopupMenu menu;
     menu.setLookAndFeel (&getLookAndFeel());
-    for (auto& group : groups)
+    for (auto i : order)
     {
-        menu.addSectionHeader (group.toUpperCase());
-        for (size_t i = 0; i < templates.size(); ++i)
-        {
-            auto& t = templates[i];
-            if ((t.genreTags.isEmpty() ? juce::String ("Other") : t.genreTags[0]) != group)
-                continue;
-            juce::PopupMenu::Item item;
-            item.itemID = (int) i + 1;
-            item.customComponent = new StyleMenuItem (t, artwork.get (t, 128), current != nullptr && current->id == t.id);
-            menu.addItem (std::move (item));
-        }
+        auto& t = templates[i];
+        juce::PopupMenu::Item item;
+        item.itemID = (int) i + 1;
+        item.customComponent = new CoverTile (t, artwork.get (t, 256), current != nullptr && current->id == t.id);
+        menu.addItem (std::move (item));
     }
 
     juce::Component::SafePointer<StylePickerButton> safe (this);
-    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this).withMinimumWidth (getWidth()).withMaximumNumColumns (2),
+    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this).withMaximumNumColumns (7),
                         [safe] (int result)
                         {
                             if (safe == nullptr || result <= 0)
@@ -138,12 +131,7 @@ VocalArchitectEditor::VocalArchitectEditor (VocalArchitectProcessor& p)
 {
     setLookAndFeel (&lnf);
 
-    stylePicker.onSelect = [this] (const juce::String& id)
-    {
-        proc.state.setProperty (P::idTemplate, id, nullptr);
-        stylePicker.repaint();
-        refresh();
-    };
+    stylePicker.onSelect = [this] (const juce::String& id) { selectTemplate (id); };
     addAndMakeVisible (stylePicker);
 
     for (int i = 0; i < dg::numVocalRoles; ++i)
@@ -166,6 +154,7 @@ VocalArchitectEditor::VocalArchitectEditor (VocalArchitectProcessor& p)
 
     keyBox.addItemList (dg::MusicTheory::getKeyNames(), 1);
     keyBox.setSelectedItemIndex ((int) proc.state.getProperty (P::idKey, 9), juce::dontSendNotification);
+    keyBox.setTooltip ("Song key: fills in Waves Tune Real-Time");
     keyBox.onChange = [this] { proc.state.setProperty (P::idKey, keyBox.getSelectedItemIndex(), nullptr); refresh(); };
     addAndMakeVisible (keyBox);
 
@@ -181,49 +170,84 @@ VocalArchitectEditor::VocalArchitectEditor (VocalArchitectProcessor& p)
     addAndMakeVisible (bpmSlider);
 
     syncBpm.setToggleState ((bool) proc.state.getProperty (P::idSyncBpm, true), juce::dontSendNotification);
+    syncBpm.setTooltip ("Follow the DAW tempo for all delay times");
     syncBpm.onClick = [this] { proc.state.setProperty (P::idSyncBpm, syncBpm.getToggleState(), nullptr); refresh(); };
     addAndMakeVisible (syncBpm);
 
-    hostBpmLabel.setColour (juce::Label::textColourId, dg::Colours::textDim);
-    addAndMakeVisible (hostBpmLabel);
+    browser.onSelect = [this] (const juce::String& id) { selectTemplate (id); };
+    addAndMakeVisible (browser);
 
-    recipeView.setMultiLine (true);
-    recipeView.setReadOnly (true);
-    recipeView.setScrollbarsShown (true);
-    recipeView.setCaretVisible (false);
-    recipeView.setFont (juce::Font (juce::FontOptions (juce::Font::getDefaultMonospacedFontName(), 13.0f, juce::Font::plain)));
-    addAndMakeVisible (recipeView);
+    chainView.onToggle = [this] (int idx, bool enabled)
+    {
+        auto e = proc.getChainEdits();
+        if (enabled) e.disabled.erase (idx); else e.disabled.insert (idx);
+        proc.setChainEdits (e);
+        refresh();
+    };
+    chainView.onReorder = [this] (std::vector<int> order)
+    {
+        auto e = proc.getChainEdits();
+        e.order = std::move (order);
+        proc.setChainEdits (e);
+        refresh();
+        setStatus ("Chain order changed (saved with your session)");
+    };
+    chainView.onStatus = [this] (const juce::String& s) { setStatus (s); };
+    chainViewport.setViewedComponent (&chainView, false);
+    chainViewport.setScrollBarsShown (true, false);
+    addAndMakeVisible (chainViewport);
 
+    sendsPanel.onStatus = [this] (const juce::String& s) { setStatus (s); };
+    sendsViewport.setViewedComponent (&sendsPanel, false);
+    sendsViewport.setScrollBarsShown (true, false);
+    addAndMakeVisible (sendsViewport);
+
+    copyButton.setTooltip ("Copy the full recipe as text");
     copyButton.onClick = [this]
     {
         juce::SystemClipboard::copyTextToClipboard (dg::RecipeExporter::toText (buildRecipe()));
-        statusLabel.setText ("Recipe copied to clipboard", juce::dontSendNotification);
+        setStatus ("Recipe copied to clipboard");
     };
+    txtButton.setTooltip ("Export a printable text recipe");
+    jsonButton.setTooltip ("Export the recipe as JSON (delay times already in ms)");
+    pdfButton.setTooltip ("Export a printable PDF recipe");
     txtButton.onClick  = [this] { exportAs ("txt"); };
     jsonButton.onClick = [this] { exportAs ("json"); };
     pdfButton.onClick  = [this] { exportAs ("pdf"); };
+    resetButton.setTooltip ("Restore the original plugin order and switch every card back on");
+    resetButton.onClick = [this] { proc.resetChainEdits(); refresh(); setStatus ("Chain reset to the template order"); };
+    folderButton.setTooltip ("Open your editable templates folder (copies templates.json there the first time)");
     folderButton.onClick = []
     {
         dg::TemplateLibrary::installEditableCopy (VocalArchitectProcessor::getFactoryTemplatesJson());
         dg::TemplateLibrary::getUserTemplatesFolder().startAsProcess();
     };
+    reloadButton.setTooltip ("Reload templates and artwork from disk");
     reloadButton.onClick = [this]
     {
         proc.reloadTemplates();
         artwork.clear();
+        browser.refresh();
         stylePicker.repaint();
         refresh();
+        setStatus (juce::String (proc.getLibrary().getTemplates().size()) + " styles reloaded");
     };
-    for (auto* b : { &copyButton, &txtButton, &jsonButton, &pdfButton, &folderButton, &reloadButton })
-        addAndMakeVisible (b);
+    ownedOnly.setEnabled (false);
+    ownedOnly.setTooltip ("Available in Host Mode: scans your installed Waves / Slate plugins and suggests alternatives you own");
+    for (auto* c : std::initializer_list<juce::Component*> { &copyButton, &txtButton, &jsonButton, &pdfButton, &resetButton,
+                                                            &folderButton, &reloadButton, &ownedOnly })
+        addAndMakeVisible (c);
 
     statusLabel.setColour (juce::Label::textColourId, dg::Colours::textDim);
+    statusLabel.setJustificationType (juce::Justification::centredRight);
     addAndMakeVisible (statusLabel);
 
     setResizable (true, true);
-    setResizeLimits (820, 560, 2400, 1600);
-    setSize (1100, 720);
+    setResizeLimits (1100, 760, 2600, 1700);
+    setSize (1340, 900);
 
+    if (auto* t = proc.getSelectedTemplate())
+        browser.setSelectedId (t->id);
     refresh();
     startTimerHz (2);
 }
@@ -243,27 +267,36 @@ dg::ResolvedRecipe VocalArchitectEditor::buildRecipe() const
     return {};
 }
 
+void VocalArchitectEditor::selectTemplate (const juce::String& id)
+{
+    proc.state.setProperty (P::idTemplate, id, nullptr);
+    browser.setSelectedId (id);
+    stylePicker.repaint();
+    refresh();
+    chainViewport.setViewPosition (0, 0);
+    sendsViewport.setViewPosition (0, 0);
+}
+
+void VocalArchitectEditor::setStatus (const juce::String& s)
+{
+    statusLabel.setText (s, juce::dontSendNotification);
+}
+
 void VocalArchitectEditor::refresh()
 {
-    auto ctx = proc.getSessionContext();
-    lastShownBpm = ctx.bpm;
+    current = buildRecipe();
+    lastShownBpm = current.bpm;
     bpmSlider.setEnabled (! syncBpm.getToggleState() || proc.getHostBpm() <= 0.0);
 
-    hostBpmLabel.setText (proc.getHostBpm() > 0.0 ? "Host: " + juce::String (proc.getHostBpm(), 1) + " BPM" : "Host BPM: n/a",
-                          juce::dontSendNotification);
-
-    if (proc.getSelectedTemplate() == nullptr)
-    {
-        recipeView.setText ("No templates loaded.\n\n" + proc.getLibrary().getErrors().joinIntoString ("\n"));
-        return;
-    }
-
-    recipeView.setText (dg::RecipeExporter::toText (buildRecipe()), false);
+    chainView.setRecipe (current);
+    chainView.layoutCards (chainViewport.getMaximumVisibleWidth());
+    sendsPanel.setRecipe (current);
+    sendsPanel.layoutContent (sendsViewport.getMaximumVisibleWidth());
 
     auto errors = proc.getLibrary().getErrors();
-    statusLabel.setText (errors.isEmpty() ? juce::String (proc.getLibrary().getTemplates().size()) + " styles loaded"
-                                          : juce::String (errors.size()) + " template warning(s): " + errors[0],
-                         juce::dontSendNotification);
+    if (! errors.isEmpty())
+        setStatus (juce::String (errors.size()) + " template warning(s): " + errors[0]);
+    repaint();
 }
 
 void VocalArchitectEditor::timerCallback()
@@ -295,61 +328,152 @@ void VocalArchitectEditor::exportAs (const juce::String& ext)
                                   auto data = dg::RecipeExporter::toPdf (recipe);
                                   ok = file.replaceWithData (data.getData(), data.getSize());
                               }
-                              statusLabel.setText (ok ? "Saved " + file.getFileName() : "Could not write " + file.getFullPathName(),
-                                                   juce::dontSendNotification);
+                              setStatus (ok ? "Saved " + file.getFileName() : "Could not write " + file.getFullPathName());
                           });
 }
 
 //==============================================================================
 void VocalArchitectEditor::paint (juce::Graphics& g)
 {
-    g.fillAll (dg::Colours::background);
+    // acoustic foam walls
+    if (foam.isValid())
+        g.drawImage (foam, getLocalBounds().toFloat());
+    else
+        g.fillAll (dg::Colours::background);
 
-    auto header = getLocalBounds().removeFromTop (34);
-    g.setColour (dg::Colours::gold);
-    g.setFont (juce::Font (juce::FontOptions (15.0f, juce::Font::bold)));
-    g.drawText ("DEAD GOLD", header.reduced (14, 0), juce::Justification::centredLeft);
-    g.setColour (dg::Colours::text);
-    g.drawText ("VOCAL ARCHITECT", header.reduced (14, 0).withTrimmedLeft (92), juce::Justification::centredLeft);
-    g.setColour (dg::Colours::goldDim);
-    g.fillRect (header.removeFromBottom (1));
+    // ---- header: booth sign
+    {
+        auto h = headerArea.toFloat();
+        g.setColour (juce::Colours::black.withAlpha (0.6f));
+        g.fillRect (h);
+        g.setColour (dg::Colours::goldDim);
+        g.fillRect (h.removeFromBottom (1.0f));
 
-    auto footer = getLocalBounds().removeFromBottom (30);
+        auto r = headerArea.reduced (14, 6);
+        dg::Booth::drawMic (g, r.removeFromLeft (30).toFloat(), juce::Colour (0xff9a9a9a), dg::Colours::gold);
+        r.removeFromLeft (10);
+        g.setColour (dg::Colours::gold);
+        g.setFont (juce::Font (juce::FontOptions (19.0f, juce::Font::bold)));
+        g.drawText ("DEAD GOLD", r.removeFromLeft (118), juce::Justification::centredLeft);
+        g.setColour (dg::Colours::text);
+        g.setFont (juce::Font (juce::FontOptions (19.0f)));
+        g.drawText ("VOCAL ARCHITECT", r.removeFromLeft (200), juce::Justification::centredLeft);
+
+        auto light = r.removeFromRight (150).toFloat().withSizeKeepingCentre (150.0f, 26.0f);
+        dg::Booth::drawOnAirLight (g, light, true, "ON AIR  " + current.roleName.toUpperCase());
+
+        r.removeFromRight (16);
+        g.setColour (dg::Colours::textDim);
+        g.setFont (juce::Font (juce::FontOptions (12.5f)));
+        auto bpmText = proc.getHostBpm() > 0.0 ? "HOST " + juce::String (proc.getHostBpm(), 1) + " BPM" : juce::String ("HOST BPM --");
+        g.drawText (bpmText + "     RECIPE MODE", r, juce::Justification::centredRight);
+    }
+
+    dg::Booth::drawBoothFrame (g, getLocalBounds().toFloat());
+
+    // ---- the booth window: mic + pop filter under a spotlight
+    dg::Booth::drawMicScene (g, micArea.toFloat());
+
+    // ---- glass panels
+    dg::Booth::drawGlassPanel (g, topBarArea.toFloat());
+    dg::Booth::drawGlassPanel (g, leftPanel.toFloat(), "Vocal Styles");
+    dg::Booth::drawGlassPanel (g, centrePanel.toFloat(), "Vocal Chain");
+    dg::Booth::drawGlassPanel (g, rightPanel.toFloat(), "Sends & FX");
+    dg::Booth::drawGlassPanel (g, bottomBar.toFloat());
+
+    // ---- recipe header inside the chain panel
+    {
+        auto r = recipeHeaderArea;
+        g.setColour (dg::Colours::textDim);
+        g.setFont (juce::Font (juce::FontOptions (12.0f, juce::Font::bold)));
+        juce::String meta = current.roleName.toUpperCase() + "   |   LEVEL " + current.level + "   |   PAN " + current.pan
+                          + "   |   TUNE " + current.keyName + " " + current.tunerScale + ", SPEED " + juce::String (current.tune.speed)
+                          + ", TRANSITION " + juce::String (current.tune.noteTransition) + ", HUMANIZE " + juce::String (current.tune.humanize) + "%";
+        g.drawText (meta, r.removeFromTop (18), juce::Justification::centredLeft, true);
+
+        juce::AttributedString as;
+        as.setWordWrap (juce::AttributedString::byWord);
+        as.append (current.vibe, juce::Font (juce::FontOptions (13.0f)), dg::Colours::text);
+        if (current.roleNotes.isNotEmpty())
+            as.append ("\n" + current.roleNotes, juce::Font (juce::FontOptions (12.0f, juce::Font::italic)), dg::Colours::goldBright.withAlpha (0.9f));
+        juce::TextLayout tl;
+        tl.createLayout (as, (float) r.getWidth());
+        tl.draw (g, r.toFloat());
+    }
+
+    // ---- footer disclaimer
     g.setColour (dg::Colours::textDim);
     g.setFont (juce::Font (juce::FontOptions (10.5f)));
-    g.drawFittedText (dg::RecipeBuilder::disclaimer(), footer.reduced (14, 2), juce::Justification::centred, 2, 0.8f);
+    g.drawFittedText (dg::RecipeBuilder::disclaimer(), footerArea.reduced (14, 2), juce::Justification::centred, 2, 0.8f);
 }
 
 void VocalArchitectEditor::resized()
 {
+    auto scale = (float) juce::jmax (1.0, juce::Desktop::getInstance().getDisplays().getPrimaryDisplay() != nullptr
+                                              ? juce::Desktop::getInstance().getDisplays().getPrimaryDisplay()->scale : 1.0);
+    foam = dg::Booth::renderFoam ({ getWidth(), getHeight() }, juce::jmin (2.0f, scale));
+
     auto r = getLocalBounds();
-    r.removeFromTop (34);
-    r.removeFromBottom (30);
-    r.reduce (14, 10);
+    headerArea = r.removeFromTop (48);
+    footerArea = r.removeFromBottom (28);
+    r.reduce (18, 0);
+    r.removeFromTop (12);
 
-    auto top = r.removeFromTop (72);
-    stylePicker.setBounds (top.removeFromLeft (juce::jmin (420, top.getWidth() / 2)));
-    top.removeFromLeft (14);
+    // top row: the mic in the booth + the control desk
+    auto topRow = r.removeFromTop (120);
+    micArea = topRow.removeFromLeft (150);
+    topRow.removeFromLeft (14);
+    topBarArea = topRow.withSizeKeepingCentre (topRow.getWidth(), 84);
+    {
+        auto t = topBarArea.reduced (10, 10);
+        stylePicker.setBounds (t.removeFromLeft (330));
+        t.removeFromLeft (16);
+        auto row1 = t.removeFromTop (30);
+        const int roleW = juce::jmin (140, row1.getWidth() / 4);
+        for (auto& b : roleButtons)
+            b.setBounds (row1.removeFromLeft (roleW).reduced (3, 0));
+        t.removeFromTop (6);
+        auto row2 = t;
+        keyBox.setBounds (row2.removeFromLeft (118).reduced (3, 0));
+        scaleBox.setBounds (row2.removeFromLeft (190).reduced (3, 0));
+        bpmSlider.setBounds (row2.removeFromLeft (180).reduced (3, 0));
+        syncBpm.setBounds (row2.removeFromLeft (110).reduced (3, 0));
+    }
+    r.removeFromTop (12);
 
-    auto row1 = top.removeFromTop (34);
-    const int roleW = juce::jmin (130, row1.getWidth() / 4);
-    for (auto& b : roleButtons)
-        b.setBounds (row1.removeFromLeft (roleW).reduced (2, 0));
+    // bottom bar
+    bottomBar = r.removeFromBottom (46);
+    r.removeFromBottom (12);
+    {
+        auto b = bottomBar.reduced (10, 8);
+        copyButton.setBounds (b.removeFromLeft (116).reduced (3, 0));
+        txtButton.setBounds (b.removeFromLeft (64).reduced (3, 0));
+        jsonButton.setBounds (b.removeFromLeft (64).reduced (3, 0));
+        pdfButton.setBounds (b.removeFromLeft (64).reduced (3, 0));
+        b.removeFromLeft (10);
+        resetButton.setBounds (b.removeFromLeft (110).reduced (3, 0));
+        folderButton.setBounds (b.removeFromLeft (140).reduced (3, 0));
+        reloadButton.setBounds (b.removeFromLeft (80).reduced (3, 0));
+        b.removeFromLeft (10);
+        ownedOnly.setBounds (b.removeFromLeft (200));
+        statusLabel.setBounds (b);
+    }
 
-    top.removeFromTop (6);
-    auto row2 = top;
-    keyBox.setBounds (row2.removeFromLeft (110).reduced (2, 0));
-    scaleBox.setBounds (row2.removeFromLeft (170).reduced (2, 0));
-    bpmSlider.setBounds (row2.removeFromLeft (170).reduced (2, 0));
-    syncBpm.setBounds (row2.removeFromLeft (130).reduced (2, 0));
-    hostBpmLabel.setBounds (row2);
+    // three columns
+    leftPanel = r.removeFromLeft (juce::jlimit (240, 320, r.getWidth() / 5));
+    r.removeFromLeft (14);
+    rightPanel = r.removeFromRight (juce::jlimit (280, 420, r.getWidth() / 3));
+    r.removeFromRight (14);
+    centrePanel = r;
 
-    r.removeFromTop (10);
-    auto bottom = r.removeFromBottom (36);
-    for (auto* b : { &copyButton, &txtButton, &jsonButton, &pdfButton, &folderButton, &reloadButton })
-        b->setBounds (bottom.removeFromLeft (128).reduced (3, 2));
-    statusLabel.setBounds (bottom.reduced (6, 0));
+    browser.setBounds (leftPanel.reduced (10).withTrimmedTop (24));
+    sendsViewport.setBounds (rightPanel.reduced (10).withTrimmedTop (24));
 
-    r.removeFromBottom (8);
-    recipeView.setBounds (r);
+    auto c = centrePanel.reduced (10).withTrimmedTop (24);
+    recipeHeaderArea = c.removeFromTop (70);
+    c.removeFromTop (6);
+    chainViewport.setBounds (c);
+
+    chainView.layoutCards (chainViewport.getMaximumVisibleWidth());
+    sendsPanel.layoutContent (sendsViewport.getMaximumVisibleWidth());
 }
