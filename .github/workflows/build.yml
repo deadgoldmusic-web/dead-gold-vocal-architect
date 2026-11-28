@@ -1,0 +1,73 @@
+name: Build plugins
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS (Universal - VST3, AU, Standalone)
+            os: macos-14
+            artifact: DeadGoldVocalArchitect-macOS
+            targets: DeadGoldVocalArchitect_VST3 DeadGoldVocalArchitect_AU DeadGoldVocalArchitect_Standalone dgva_cli
+            configure: -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+          - name: Windows (x64 - VST3, Standalone)
+            os: windows-latest
+            artifact: DeadGoldVocalArchitect-Windows
+            targets: DeadGoldVocalArchitect_VST3 DeadGoldVocalArchitect_Standalone dgva_cli
+            configure: -A x64
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        shell: bash
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release ${{ matrix.configure }}
+
+      - name: Build
+        shell: bash
+        run: cmake --build build --config Release --parallel 4 --target ${{ matrix.targets }}
+
+      - name: Validate templates
+        shell: bash
+        run: |
+          CLI=$(find build -type f \( -name dgva_cli -o -name dgva_cli.exe \) | head -1)
+          "$CLI" validate Resources/templates.json Resources/palette.json
+
+      - name: Package (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          A="build/DeadGoldVocalArchitect_artefacts/Release"
+          mkdir -p dist
+          cp -R "$A/VST3/Dead Gold Vocal Architect.vst3" dist/
+          cp -R "$A/AU/Dead Gold Vocal Architect.component" dist/
+          cp -R "$A/Standalone/Dead Gold Vocal Architect.app" dist/
+          # unsigned build: ad-hoc sign so macOS will load it
+          for b in dist/*; do codesign --force --deep -s - "$b"; done
+          cp README.md dist/
+          cd dist && ditto -c -k --sequesterRsrc --keepParent . "../${{ matrix.artifact }}.zip"
+
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          A="build/DeadGoldVocalArchitect_artefacts/Release"
+          mkdir -p dist
+          cp -R "$A/VST3/Dead Gold Vocal Architect.vst3" dist/
+          cp "$A/Standalone/Dead Gold Vocal Architect.exe" dist/
+          cp README.md dist/
+          cd dist && 7z a "../${{ matrix.artifact }}.zip" . > /dev/null
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.artifact }}.zip
+          if-no-files-found: error
