@@ -24,12 +24,19 @@ Pick an artist-inspired style, the song key, BPM and vocal role (Lead, Doubles, 
 Click **RACK** (top-right of the Vocal Chain panel) to see the template as a walnut-cased studio rack. Each insert is a rack unit in chain order, with a jewel power lamp, an engraved name plate, amber displays of its first settings, and a VU meter on dynamics and tape units. Faceplate finishes vary by type of gear. Each send bus follows under an engraved brass plate.
 
 **Click a unit = open the real plugin.** You don't dial in numbers: clicking an insert opens the installed plugin with the recipe already applied. If Host Mode is off, it switches on automatically (after a one-time **Scan plugins**). The status bar shows how many settings were applied and which ones to set by ear. An amber lamp marks units that are loaded.
-- **VALUES** on a unit (or right-click, then *Edit values*) opens the number panel. Use it to edit any setting (including the send level on send units), reset it to the template, switch it on or off, or copy it. Edited values show in gold everywhere, are included in exports, are saved with the session, and are kept by **Save as My Template**. An edited value is saved exactly as typed, so an edited delay time no longer follows the BPM.
+- **VALUES** on a unit (or right-click, then *Edit values*) opens the slider panel. Every number in a setting gets its own gold fader: "240 Hz bell, -2.5 dB, Q 1.2" becomes **FREQ** (log scale), **GAIN** (fills from 0 dB) and **Q**. Gain-reduction targets such as "3-5 dB GR" get a **GR** fader, and the words around the numbers are kept.
+  - Fixed choices (Bluey/Blacky, Compress/Limit, 4:1/8:1/12:1/20:1/All, On/Off, plate/hall/room...) use a menu.
+  - Delay times use a **note-value menu** (1/4, 1/8D, 1/16T...), so an edited delay still follows the BPM.
+  - Release a fader to apply it. **Double-click** a fader to return it to the template value. **Aa** on a row switches it to typing; descriptive values are text boxes.
+  - In **Host Mode**, each change goes straight into the loaded plugin without reloading the chain, so an open plugin window stays open and its controls move.
+  - The panel also edits the send level on send units, resets the unit to the template, switches it on or off, and copies it. Edited values show in gold everywhere, are included in exports, are saved with the session, and are kept by **Save as My Template**.
 - **Fallbacks:** plugins you don't own, and send effects (which belong on your DAW's aux tracks), open the values panel instead.
 
 ![Vocal rack](docs/preview-rack.png)
 
 ![Click a unit to open the plugin](docs/preview-rack-open.png)
+
+![Slider panel](docs/preview-rack-sliders.png)
 
 ![Style dropdown](docs/preview-style-dropdown.png)
 

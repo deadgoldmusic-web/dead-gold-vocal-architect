@@ -92,6 +92,7 @@ set(DGVA_CORE_SOURCES
     Source/Model/TemplateLibrary.cpp
     Source/Model/Palette.cpp
     Source/Model/TemplateWriter.cpp
+    Source/Model/SettingValue.cpp
     Source/Engine/MusicTheory.cpp
     Source/Engine/DelayCalculator.cpp
     Source/Engine/RecipeBuilder.cpp

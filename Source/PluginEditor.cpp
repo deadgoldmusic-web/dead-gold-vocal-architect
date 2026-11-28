@@ -201,7 +201,23 @@ VocalArchitectEditor::VocalArchitectEditor (VocalArchitectProcessor& p)
             e.overrides[name == "__sendLevel" ? dg::ChainEdits::sendLevelKey (ref.busKey) : ref.overrideKey (name)] = value;
         proc.setChainEdits (e);
         refresh();
-        setStatus ("Updated " + juce::String ((int) changed.size()) + " setting(s). Edited values show in gold everywhere.");
+        if (changed.size() == 1)
+        {
+            const auto& [name, raw] = *changed.begin();
+            auto shown = raw;
+            dg::ResolvedStep st;
+            juce::String level;
+            if (name == "__sendLevel")
+                shown = raw;
+            else if (findUnit (ref, st, level))
+                for (auto& kv : st.settings)
+                    if (kv.first == name)
+                        shown = kv.second;       // resolved, e.g. "1/8D = 321.4 ms"
+            setStatus ((name == "__sendLevel" ? juce::String ("Send level") : name) + " -> " + shown
+                       + (proc.isHostModeOn() ? "  (applied to the loaded plugin)" : ""));
+        }
+        else
+            setStatus ("Updated " + juce::String ((int) changed.size()) + " setting(s). Edited values show in gold everywhere.");
     };
     editPanel.onReset = [this] (const dg::RackUnitRef& ref)
     {
@@ -366,7 +382,7 @@ void VocalArchitectEditor::refresh()
     ownedOnly.setEnabled (proc.getInventory().hasScanResults());
 
     if (proc.getHost().isActive() && VocalArchitectProcessor::chainSignature (current) != proc.getHostSignature())
-        setStatus (proc.loadHostChain());
+        setStatus (proc.syncHostChain());
     lastShownBpm = current.bpm;
     bpmSlider.setEnabled (! syncBpm.getToggleState() || proc.getHostBpm() <= 0.0);
 

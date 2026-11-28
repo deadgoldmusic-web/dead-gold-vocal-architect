@@ -346,6 +346,23 @@ juce::String HostEngine::loadChain (const ResolvedRecipe& recipe, const Palette&
     return summary;
 }
 
+void HostEngine::reapplySettings (const ResolvedRecipe& recipe)
+{
+    for (auto& st : recipe.chain)
+    {
+        auto it = nodes.find (st.templateIndex);
+        auto inf = info.find (st.templateIndex);
+        if (it == nodes.end() || inf == info.end() || inf->second.state != HostStepInfo::State::loaded || st.container.isNotEmpty())
+            continue;
+        if (auto* instance = dynamic_cast<juce::AudioPluginInstance*> (it->second->getProcessor()))
+        {
+            applySettings (*instance, st, inf->second);
+            inf->second.text = "Loaded " + inf->second.loadedName + ": " + juce::String (inf->second.applied) + "/"
+                             + juce::String (inf->second.total) + " settings applied";
+        }
+    }
+}
+
 void HostEngine::openEditor (int templateIndex)
 {
     auto it = nodes.find (templateIndex);

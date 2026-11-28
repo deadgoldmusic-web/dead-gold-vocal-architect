@@ -194,14 +194,14 @@ ResolvedRecipe RecipeBuilder::build (const VocalTemplate& t, const SessionContex
         if (std::find (order.begin(), order.end(), i) == order.end())
             order.push_back (i);
 
-    auto applyOverrides = [edits] (ResolvedStep& st, const std::function<juce::String (const juce::String&)>& keyFor)
+    auto applyOverrides = [edits, &ctx, &r] (ResolvedStep& st, const std::function<juce::String (const juce::String&)>& keyFor)
     {
         if (edits == nullptr || edits->overrides.empty())
             return;
         for (auto& kv : st.settings)
             if (auto it = edits->overrides.find (keyFor (kv.first)); it != edits->overrides.end())
             {
-                kv.second = it->second;
+                kv.second = resolveTokens (it->second, ctx, &r.warnings);   // keeps {ms:1/8D} BPM-synced
                 st.adjusted.add (kv.first);
             }
     };

@@ -54,6 +54,10 @@ public:
         from UI callbacks; keeps the VST3 Linux run loop alive across reloads). */
     void unload (bool deferred = true);
 
+    /** Same plugins, new values: push the recipe settings into the loaded plugins
+        (no rebuild, plugin windows stay open). */
+    void reapplySettings (const ResolvedRecipe&);
+
     const std::map<int, HostStepInfo>& getStepInfo() const { return info; }
     void openEditor (int templateIndex);
     int getLatencySamples() const;

@@ -16,6 +16,7 @@
 #include "Analysis/KeyDetector.h"
 #include "Analysis/VocalAssistant.h"
 #include "Model/TemplateWriter.h"
+#include "Model/SettingValue.h"
 #include <juce_audio_formats/juce_audio_formats.h>
 
 #include <iostream>
@@ -309,6 +310,52 @@ int main (int argc, char* argv[])
         for (auto& b : r.sends)
             std::cout << "  send " << b.key << " " << b.sendLevel << "  first setting: "
                       << (b.chain.empty() || b.chain[0].settings.empty() ? juce::String() : b.chain[0].settings[1].second) << "\n";
+        return 0;
+    }
+
+    if (cmd == "tokens")
+    {
+        // Round-trip every setting of every template through the slider parser.
+        int settings = 0, withSliders = 0, choices = 0, diffs = 0;
+        auto check = [&] (const juce::String& name, const juce::String& value)
+        {
+            ++settings;
+            if (SettingValue::choicesFor (name, value).size() > 0) { ++choices; return; }
+            auto toks = SettingValue::parse (value, name);
+            if (! toks.empty()) ++withSliders;
+            auto back = SettingValue::rebuild (value, toks);
+            bool noteOnly = false;
+            for (auto& t : toks) noteOnly |= t.kind == SettingValue::Kind::note;
+            if (back != value && ! noteOnly)
+            {
+                if (++diffs <= 25)
+                    std::cout << "  " << name << ": '" << value << "' -> '" << back << "'\n";
+            }
+        };
+        for (auto& t : lib.getTemplates())
+            for (auto& role : t.roles)
+            {
+                for (auto& st : role.chain) for (auto& kv : st.settings) check (kv.first, kv.second);
+                for (auto& b : role.sends) for (auto& st : b.chain) for (auto& kv : st.settings) check (kv.first, kv.second);
+            }
+        std::cout << settings << " settings: " << withSliders << " get sliders, " << choices << " get choice menus, "
+                  << diffs << " change text on an untouched round-trip\n";
+        for (auto sample : { "240 Hz bell, -2.5 dB, Q 1.2 (static)", "3.1 kHz bell, Q 2.5, dynamic: Range -3 dB, Attack 5 ms, Release 60 ms",
+                             "Drive until loud words show 3-5 dB GR", "~40 (2-3 dB steady GR)", "Delay 14 ms, Detune -8 cents, Pan L60",
+                             "HPF 90 Hz, 12 dB/oct", "1/8D = {ms:1/8D}" })
+        {
+            std::cout << "  '" << sample << "':";
+            for (auto& tk : SettingValue::parse (sample, "Band 2")) std::cout << "  [" << tk.caption << " " << tk.display() << " " << tk.min << ".." << tk.max << "]";
+            std::cout << "\n";
+        }
+        // simulate slider moves
+        for (auto sample : { "240 Hz bell, -2.5 dB, Q 1.2 (static)", "~55 (4-5 dB GR)", "10+ dB GR", "Pan L60" })
+        {
+            juce::String v (sample);
+            auto toks = SettingValue::parse (v, "Band 2");
+            for (auto& tk : toks) { tk.value = juce::jlimit (tk.min, tk.max, tk.value + (tk.kind == SettingValue::Kind::frequency ? 60.0 : 1.0)); tk.dirty = true; }
+            std::cout << "  moved '" << v << "' -> '" << SettingValue::rebuild (v, toks) << "'\n";
+        }
         return 0;
     }
 

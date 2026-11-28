@@ -82,6 +82,64 @@ juce::Font DeadGoldLookAndFeel::getTextButtonFont (juce::TextButton&, int h)
     return juce::Font (juce::FontOptions (juce::jmin (14.0f, (float) h * 0.5f), juce::Font::bold));
 }
 
+void DeadGoldLookAndFeel::drawLinearSlider (juce::Graphics& g, int x, int y, int w, int h, float sliderPos, float minPos, float maxPos,
+                                            juce::Slider::SliderStyle style, juce::Slider& slider)
+{
+    if (style != juce::Slider::LinearHorizontal)
+    {
+        LookAndFeel_V4::drawLinearSlider (g, x, y, w, h, sliderPos, minPos, maxPos, style, slider);
+        return;
+    }
+
+    const float cy = (float) y + (float) h * 0.5f;
+    const float x0 = (float) x + 7.0f, x1 = (float) (x + w) - 7.0f;
+    const float pos = juce::jlimit (x0, x1, sliderPos);
+
+    // recessed track
+    auto track = juce::Rectangle<float> (x0, cy - 3.0f, x1 - x0, 6.0f);
+    g.setColour (juce::Colour (0xff050506));
+    g.fillRoundedRectangle (track, 3.0f);
+    g.setColour (juce::Colours::white.withAlpha (0.06f));
+    g.drawLine (x0 + 2.0f, cy + 3.5f, x1 - 2.0f, cy + 3.5f, 1.0f);
+
+    // tick marks
+    g.setColour (Colours::outline);
+    for (int i = 0; i <= 10; ++i)
+    {
+        const float tx = x0 + (x1 - x0) * (float) i / 10.0f;
+        const float len = (i % 5 == 0) ? 4.0f : 2.0f;
+        g.drawLine (tx, cy + 5.0f, tx, cy + 5.0f + len, 1.0f);
+    }
+
+    // gold fill: from centre for bipolar ranges (gain, pan), from left otherwise
+    const bool bipolar = (bool) slider.getProperties().getWithDefault ("bipolar", false);
+    float from = x0;
+    if (bipolar)
+    {
+        const auto zero = (float) slider.valueToProportionOfLength (0.0);
+        from = x0 + (x1 - x0) * zero;
+        g.setColour (Colours::goldDim);
+        g.drawLine (from, cy - 6.0f, from, cy + 6.0f, 1.0f);
+    }
+    auto fill = juce::Rectangle<float> (juce::jmin (from, pos), cy - 2.0f, std::abs (pos - from), 4.0f);
+    juce::ColourGradient gold (Colours::goldBright, 0.0f, cy - 2.0f, Colours::goldDim, 0.0f, cy + 2.0f, false);
+    g.setGradientFill (gold);
+    g.fillRoundedRectangle (fill, 2.0f);
+
+    // brass fader cap
+    const bool hot = slider.isMouseOverOrDragging();
+    auto cap = juce::Rectangle<float> (pos - 6.0f, cy - 10.0f, 12.0f, 20.0f);
+    g.setColour (juce::Colours::black.withAlpha (0.5f));
+    g.fillRoundedRectangle (cap.translated (0.0f, 1.5f), 2.5f);
+    juce::ColourGradient brass (hot ? juce::Colour (0xfff3dc8f) : juce::Colour (0xffe0c26a), cap.getX(), cap.getY(),
+                                juce::Colour (0xff6e5418), cap.getX(), cap.getBottom(), false);
+    g.setGradientFill (brass);
+    g.fillRoundedRectangle (cap, 2.5f);
+    g.setColour (juce::Colour (0xff2a1f08));
+    g.drawRoundedRectangle (cap, 2.5f, 0.8f);
+    g.drawLine (pos, cap.getY() + 4.0f, pos, cap.getBottom() - 4.0f, 1.2f);
+}
+
 void DeadGoldLookAndFeel::drawPopupMenuBackground (juce::Graphics& g, int w, int h)
 {
     g.fillAll (juce::Colour (0xff0e0e10));

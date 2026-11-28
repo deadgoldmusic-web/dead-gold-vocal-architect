@@ -73,6 +73,9 @@ public:
     dg::ResolvedRecipe buildCurrentRecipe() const;
     bool isOwnedOnly() const { return (bool) state.getProperty (idOwnedOnly, false) && inventory.hasScanResults(); }
     juce::String loadHostChain();        // message thread
+    /** Keeps the hosted chain in step with the recipe: reloads only when plugins/order/on-off
+        changed, otherwise pushes the new values into the loaded plugins. */
+    juce::String syncHostChain();
     void unloadHost();
     bool isHostModeOn() const { return (bool) state.getProperty (idHostMode, false); }
     juce::String getHostSignature() const { return hostSignature; }
@@ -86,7 +89,8 @@ private:
     std::atomic<double> hostBpm { 0.0 };
     dg::PluginInventory inventory { palette };
     dg::HostEngine host { inventory };
-    juce::String hostSignature;
+    juce::String hostSignature, hostStructure;
+    static juce::String structureSignature (const dg::ResolvedRecipe&);
     juce::String chainIdFor (const dg::ResolvedRecipe&) const;
 
     JUCE_DECLARE_WEAK_REFERENCEABLE (VocalArchitectProcessor)

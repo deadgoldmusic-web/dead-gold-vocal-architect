@@ -30,6 +30,8 @@ public:
     juce::Font getComboBoxFont (juce::ComboBox&) override;
     juce::Font getTextButtonFont (juce::TextButton&, int buttonHeight) override;
     void drawPopupMenuBackground (juce::Graphics&, int width, int height) override;
+    void drawLinearSlider (juce::Graphics&, int x, int y, int w, int h, float sliderPos, float minPos, float maxPos,
+                           juce::Slider::SliderStyle, juce::Slider&) override;
 };
 
 /** Vocal-booth graphics: wedge acoustic foam, studio mic, ON AIR light. */

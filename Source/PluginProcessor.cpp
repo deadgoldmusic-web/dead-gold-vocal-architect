@@ -86,6 +86,24 @@ juce::String VocalArchitectProcessor::chainSignature (const dg::ResolvedRecipe& 
     return sig;
 }
 
+juce::String VocalArchitectProcessor::structureSignature (const dg::ResolvedRecipe& r)
+{
+    juce::String sig = r.templateId + "/" + dg::roleKey (r.role) + ":";
+    for (auto& st : r.chain)
+        sig << st.templateIndex << (st.enabled ? "+" : "-") << st.plugin << "|" << st.replaces << ";";
+    return sig;
+}
+
+juce::String VocalArchitectProcessor::syncHostChain()
+{
+    auto r = buildCurrentRecipe();
+    if (structureSignature (r) != hostStructure)
+        return loadHostChain();
+    host.reapplySettings (r);
+    hostSignature = chainSignature (r);
+    return "Updated the loaded plugins";
+}
+
 juce::String VocalArchitectProcessor::chainIdFor (const dg::ResolvedRecipe& r) const
 {
     return r.templateId + "/" + dg::roleKey (r.role);
@@ -132,6 +150,7 @@ juce::String VocalArchitectProcessor::loadHostChain()
     auto r = buildCurrentRecipe();
     auto summary = host.loadChain (r, palette, isOwnedOnly(), chainIdFor (r));
     hostSignature = chainSignature (r);
+    hostStructure = structureSignature (r);
     setLatencySamples (host.getLatencySamples());
     state.setProperty (idHostMode, true, nullptr);
     return summary;
