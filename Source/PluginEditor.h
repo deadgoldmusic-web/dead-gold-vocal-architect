@@ -90,6 +90,11 @@ private:
     juce::ToggleButton ownedOnly { "Only plugins I own" };
     juce::TextButton scanButton { "Scan plugins" }, hostButton { "HOST MODE" };
     void showScanMenu();
+    void saveAsTemplate();
+    void finishSave (int result);
+    void showTemplateMenu (const juce::String& id);
+    void reloadLibraryAndSelect (const juce::String& id);
+    std::unique_ptr<juce::AlertWindow> dialog;
     void toggleHostMode();
     dg::CardBadge badgeFor (const dg::ResolvedStep&) const;
     juce::Label statusLabel;

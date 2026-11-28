@@ -24,7 +24,7 @@ public:
     void clear();
 
     /** Adds/overrides templates from one JSON document. Returns number loaded. */
-    int loadFromJsonString (const juce::String& json, const juce::String& sourceName);
+    int loadFromJsonString (const juce::String& json, const juce::String& sourceName, const juce::File& file = {});
     int loadFromFile (const juce::File& file);
     int loadFromFolder (const juce::File& folder);
 

@@ -21,7 +21,7 @@ void TemplateLibrary::clear()
     errors.clear();
 }
 
-int TemplateLibrary::loadFromJsonString (const juce::String& json, const juce::String& sourceName)
+int TemplateLibrary::loadFromJsonString (const juce::String& json, const juce::String& sourceName, const juce::File& file)
 {
     juce::var root;
     auto result = juce::JSON::parse (json, root);
@@ -56,6 +56,7 @@ int TemplateLibrary::loadFromJsonString (const juce::String& json, const juce::S
             continue;
 
         t.sourceFile = sourceName;
+        t.file = file;
 
         auto existing = indexOf (t.id);
         if (existing >= 0)
@@ -69,7 +70,7 @@ int TemplateLibrary::loadFromJsonString (const juce::String& json, const juce::S
 
 int TemplateLibrary::loadFromFile (const juce::File& file)
 {
-    return loadFromJsonString (file.loadFileAsString(), file.getFileName());
+    return loadFromJsonString (file.loadFileAsString(), file.getFileName(), file);
 }
 
 int TemplateLibrary::loadFromFolder (const juce::File& folder)

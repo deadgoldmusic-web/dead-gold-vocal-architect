@@ -91,6 +91,7 @@ set(DGVA_CORE_SOURCES
     Source/Model/VocalTemplate.cpp
     Source/Model/TemplateLibrary.cpp
     Source/Model/Palette.cpp
+    Source/Model/TemplateWriter.cpp
     Source/Engine/MusicTheory.cpp
     Source/Engine/DelayCalculator.cpp
     Source/Engine/RecipeBuilder.cpp
@@ -166,6 +167,7 @@ if(DGVA_BUILD_TEST_FIXTURES)
         set(_target "DGVAFixture${_i}")
         juce_add_plugin(${_target}
             COMPANY_NAME "DGVA Test Fixture"
+            BUNDLE_ID com.deadgoldplugins.testfixture${_i}
             PRODUCT_NAME "${_name}"
             PLUGIN_MANUFACTURER_CODE DgTf
             PLUGIN_CODE ${_code}

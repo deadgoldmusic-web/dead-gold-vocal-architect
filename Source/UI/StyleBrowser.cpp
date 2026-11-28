@@ -4,7 +4,7 @@ namespace dg
 {
 juce::StringArray StyleBrowser::allTags()
 {
-    return { "All", "Melodic Trap", "Rage", "R&B", "Emo-Rap", "Drill", "Pop-Rap", "Auto-Tune Classic" };
+    return { "All", "Mine", "Melodic Trap", "Rage", "R&B", "Emo-Rap", "Drill", "Pop-Rap", "Auto-Tune Classic" };
 }
 
 StyleBrowser::StyleBrowser (TemplateLibrary& lib, ArtworkCache& art) : library (lib), artwork (art)
@@ -31,6 +31,10 @@ StyleBrowser::StyleBrowser (TemplateLibrary& lib, ArtworkCache& art) : library (
         addAndMakeVisible (b);
     }
 
+    saveButton.setTooltip ("Save the current style with your card order, on/off cards and accepted AI Assistant changes (all 4 roles) as your own template");
+    saveButton.onClick = [this] { if (onSaveRequested) onSaveRequested(); };
+    addAndMakeVisible (saveButton);
+
     list.setRowHeight (62);
     list.setColour (juce::ListBox::backgroundColourId, juce::Colours::transparentBlack);
     addAndMakeVisible (list);
@@ -56,7 +60,7 @@ void StyleBrowser::applyFilter()
     for (size_t i = 0; i < ts.size(); ++i)
     {
         auto& t = ts[i];
-        if (activeTag.isNotEmpty() && ! t.genreTags.contains (activeTag))
+        if (activeTag == "Mine" ? ! t.userTemplate : (activeTag.isNotEmpty() && ! t.genreTags.contains (activeTag)))
             continue;
         if (q.isNotEmpty() && ! (t.displayName.containsIgnoreCase (q) || t.inspiredBy.containsIgnoreCase (q)
                                  || t.genreTags.joinIntoString (" ").containsIgnoreCase (q) || t.vibe.containsIgnoreCase (q)))
@@ -93,7 +97,8 @@ void StyleBrowser::paintListBoxItem (int row, juce::Graphics& g, int w, int h, b
     g.drawText (t.inspiredBy.isNotEmpty() ? t.inspiredBy : t.displayName, top, juce::Justification::bottomLeft, true);
     g.setColour (sel ? Colours::gold : Colours::textDim);
     g.setFont (juce::Font (juce::FontOptions (11.5f)));
-    g.drawText (t.inspiredBy.isNotEmpty() ? t.displayName : t.genreTags.joinIntoString (" / "), r.withTrimmedTop (2),
+    g.drawText (t.userTemplate ? "My template - based on " + t.basedOn
+                               : (t.inspiredBy.isNotEmpty() ? t.displayName : t.genreTags.joinIntoString (" / ")), r.withTrimmedTop (2),
                 juce::Justification::topLeft, true);
 }
 
@@ -129,6 +134,8 @@ void StyleBrowser::resized()
         x += tw + gap;
     }
     r.setTop (y + chipH + 10);
+    saveButton.setBounds (r.removeFromBottom (32));
+    r.removeFromBottom (8);
     list.setBounds (r);
 }
 

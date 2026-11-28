@@ -73,6 +73,10 @@ struct VocalTemplate
     std::array<RoleRecipe, numVocalRoles> roles;
     juce::StringArray mixTips;
     juce::String sourceFile;  // where it was loaded from (factory or user file)
+    juce::File file;          // the JSON file it came from (empty for the embedded factory set)
+    bool userTemplate = false;   // saved with "Save as My Template"
+    juce::String basedOn;        // the style it was made from
+    juce::var raw;               // the original JSON object (used to save derived templates)
 
     const RoleRecipe& role (VocalRole r) const { return roles[(size_t) r]; }
 

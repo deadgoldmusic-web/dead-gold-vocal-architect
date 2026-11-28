@@ -54,6 +54,8 @@ public:
     dg::SessionContext getSessionContext() const;
     const dg::VocalTemplate* getSelectedTemplate() const;
     dg::ChainEdits getChainEdits() const;  // per template + role
+    dg::ChainEdits getChainEditsFor (const juce::String& templateId, const juce::String& roleKey) const;
+    void clearAllEditsFor (const juce::String& templateId);
     void setChainEdits (const dg::ChainEdits&);
     void resetChainEdits();
 

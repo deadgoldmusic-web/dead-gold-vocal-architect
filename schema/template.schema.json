@@ -29,6 +29,8 @@
         },
         "vibe": { "type": "string", "description": "One or two sentences describing the target vocal sound." },
         "artwork": { "type": "string", "description": "Optional cover image (PNG/JPG). Path relative to the user's Artwork folder, or absolute. Missing = generated cover." },
+        "userTemplate": { "type": "boolean", "description": "true for templates saved with 'Save as My Template' (shown under the Mine filter; can be renamed/deleted in the plugin)." },
+        "basedOn": { "type": "string", "description": "The style a user template was made from (display only)." },
         "accentColour": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$", "description": "Optional colour for the generated cover / card accents." },
         "tune": { "$ref": "#/$defs/tune" },
         "roles": {

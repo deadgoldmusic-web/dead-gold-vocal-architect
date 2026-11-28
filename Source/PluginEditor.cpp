@@ -1,6 +1,7 @@
 #include "PluginEditor.h"
 #include "Engine/MusicTheory.h"
 #include "Export/RecipeExporter.h"
+#include "Model/TemplateWriter.h"
 
 using P = VocalArchitectProcessor;
 
@@ -13,7 +14,7 @@ class CoverTile : public juce::PopupMenu::CustomComponent
 public:
     CoverTile (const dg::VocalTemplate& t, juce::Image cover, bool selected)
         : name (t.inspiredBy.isNotEmpty() ? t.inspiredBy : t.displayName),
-          sub (t.inspiredBy.isNotEmpty() ? t.displayName : t.genreTags.joinIntoString (" / ")),
+          sub (t.userTemplate ? juce::String ("My template") : t.inspiredBy.isNotEmpty() ? t.displayName : t.genreTags.joinIntoString (" / ")),
           image (std::move (cover)), isSelected (selected) {}
 
     void getIdealSize (int& w, int& h) override { w = 150; h = 190; }
@@ -84,7 +85,8 @@ void StylePickerButton::paint (juce::Graphics& g)
                 juce::Justification::bottomLeft, true);
     g.setFont (juce::Font (juce::FontOptions (12.5f)));
     g.setColour (dg::Colours::gold);
-    g.drawText (t->inspiredBy.isNotEmpty() ? t->displayName : t->genreTags.joinIntoString (" / "), area,
+    g.drawText (t->userTemplate ? "My template - based on " + t->basedOn
+                                : (t->inspiredBy.isNotEmpty() ? t->displayName : t->genreTags.joinIntoString (" / ")), area,
                 juce::Justification::topLeft, true);
 }
 
@@ -175,6 +177,8 @@ VocalArchitectEditor::VocalArchitectEditor (VocalArchitectProcessor& p)
     addAndMakeVisible (syncBpm);
 
     browser.onSelect = [this] (const juce::String& id) { selectTemplate (id); };
+    browser.onSaveRequested = [this] { saveAsTemplate(); };
+    browser.onContextMenu = [this] (const juce::String& id) { showTemplateMenu (id); };
     addAndMakeVisible (browser);
 
     chainView.onToggle = [this] (int idx, bool enabled)
@@ -785,4 +789,160 @@ dg::CardBadge VocalArchitectEditor::badgeFor (const dg::ResolvedStep& st) const
         b.colour = red;
     }
     return b;
+}
+
+//==============================================================================
+// My Templates
+void VocalArchitectEditor::reloadLibraryAndSelect (const juce::String& id)
+{
+    proc.reloadTemplates();
+    artwork.clear();
+    browser.refresh();
+    selectTemplate (id.isNotEmpty() && proc.getLibrary().findById (id) != nullptr
+                        ? id : (proc.getLibrary().getTemplates().empty() ? juce::String() : proc.getLibrary().getTemplates().front().id));
+}
+
+void VocalArchitectEditor::saveAsTemplate()
+{
+    auto* t = proc.getSelectedTemplate();
+    if (t == nullptr)
+        return;
+
+    dialog = std::make_unique<juce::AlertWindow> ("Save as My Template",
+        "Saves \"" + t->displayName + "\" with your card order, switched-off cards and accepted AI Assistant changes "
+        "for all 4 roles. Delay and reverb times stay synced to the song BPM.",
+        juce::MessageBoxIconType::NoIcon, this);
+    dialog->setLookAndFeel (&lnf);
+    dialog->addTextEditor ("name", t->userTemplate ? t->displayName : t->displayName + " (my version)", "Template name");
+    dialog->addTextEditor ("notes", {}, "Notes / vibe (optional)");
+    dialog->addButton ("Save as new", 1, juce::KeyPress (juce::KeyPress::returnKey));
+    if (t->userTemplate)
+        dialog->addButton ("Update this template", 2);
+    dialog->addButton ("Cancel", 0, juce::KeyPress (juce::KeyPress::escapeKey));
+
+    juce::Component::SafePointer<VocalArchitectEditor> safe (this);
+    dialog->enterModalState (true, juce::ModalCallbackFunction::create ([safe] (int r)
+    {
+        if (safe != nullptr)
+            safe->finishSave (r);
+    }), false);
+}
+
+void VocalArchitectEditor::finishSave (int result)
+{
+    auto name = dialog != nullptr ? dialog->getTextEditorContents ("name").trim() : juce::String();
+    auto notes = dialog != nullptr ? dialog->getTextEditorContents ("notes").trim() : juce::String();
+    juce::MessageManager::callAsync ([safe = juce::Component::SafePointer<VocalArchitectEditor> (this)]
+    {
+        if (safe != nullptr) safe->dialog.reset();
+    });
+
+    auto* t = proc.getSelectedTemplate();
+    if (result == 0 || t == nullptr)
+        return;
+    if (name.isEmpty())
+    {
+        setStatus ("Template not saved: it needs a name");
+        return;
+    }
+
+    dg::TemplateWriter::RoleEdits edits;
+    for (int i = 0; i < dg::numVocalRoles; ++i)
+        edits[(size_t) i] = proc.getChainEditsFor (t->id, dg::roleKey ((dg::VocalRole) i));
+
+    const bool update = result == 2 && t->userTemplate;
+    const auto id = update ? t->id : dg::TemplateWriter::makeId (name, proc.getLibrary());
+    auto tmpl = dg::TemplateWriter::build (*t, edits, id, name, notes);
+
+    juce::File written;
+    auto res = dg::TemplateWriter::save (tmpl, written);
+    if (res.failed())
+    {
+        setStatus ("Could not save: " + res.getErrorMessage());
+        return;
+    }
+    if (update)
+        proc.clearAllEditsFor (id);   // the edits are now part of the template itself
+
+    reloadLibraryAndSelect (id);
+    setStatus ((update ? "Updated \"" : "Saved \"") + name + "\" to My Templates  (" + written.getFileName() + ")");
+}
+
+void VocalArchitectEditor::showTemplateMenu (const juce::String& id)
+{
+    auto* t = proc.getLibrary().findById (id);
+    if (t == nullptr)
+        return;
+
+    juce::PopupMenu m;
+    m.setLookAndFeel (&lnf);
+    m.addSectionHeader (t->displayName.toUpperCase());
+    if (t->userTemplate)
+    {
+        m.addItem (1, "Rename...");
+        m.addItem (2, "Delete");
+        m.addItem (3, "Show file", t->file.existsAsFile());
+    }
+    else
+    {
+        m.addItem (4, "Save a copy as My Template...");
+    }
+
+    juce::Component::SafePointer<VocalArchitectEditor> safe (this);
+    m.showMenuAsync ({}, [safe, id] (int r)
+    {
+        if (safe == nullptr || r == 0)
+            return;
+        auto* tm = safe->proc.getLibrary().findById (id);
+        if (tm == nullptr)
+            return;
+
+        if (r == 4)
+        {
+            safe->selectTemplate (id);
+            safe->saveAsTemplate();
+        }
+        else if (r == 3)
+        {
+            tm->file.revealToUser();
+        }
+        else if (r == 1)
+        {
+            safe->dialog = std::make_unique<juce::AlertWindow> ("Rename template", juce::String(), juce::MessageBoxIconType::NoIcon, safe.getComponent());
+            safe->dialog->setLookAndFeel (&safe->lnf);
+            safe->dialog->addTextEditor ("name", tm->displayName, "New name");
+            safe->dialog->addButton ("Rename", 1, juce::KeyPress (juce::KeyPress::returnKey));
+            safe->dialog->addButton ("Cancel", 0, juce::KeyPress (juce::KeyPress::escapeKey));
+            safe->dialog->enterModalState (true, juce::ModalCallbackFunction::create ([safe, id] (int res)
+            {
+                if (safe == nullptr)
+                    return;
+                auto newName = safe->dialog->getTextEditorContents ("name").trim();
+                juce::MessageManager::callAsync ([safe] { if (safe != nullptr) safe->dialog.reset(); });
+                auto* t2 = safe->proc.getLibrary().findById (id);
+                if (res == 0 || t2 == nullptr || newName.isEmpty())
+                    return;
+                auto rr = dg::TemplateWriter::rename (*t2, newName);
+                safe->reloadLibraryAndSelect (id);
+                safe->setStatus (rr.wasOk() ? "Renamed to \"" + newName + "\"" : rr.getErrorMessage());
+            }), false);
+        }
+        else if (r == 2)
+        {
+            auto file = tm->file;
+            auto title = tm->displayName;
+            juce::AlertWindow::showOkCancelBox (juce::MessageBoxIconType::WarningIcon, "Delete template",
+                "Delete \"" + title + "\"? Its file will be moved to the trash.", "Delete", "Cancel", safe.getComponent(),
+                juce::ModalCallbackFunction::create ([safe, file, title, id] (int ok)
+                {
+                    if (safe == nullptr || ok == 0)
+                        return;
+                    if (! file.moveToTrash())
+                        file.deleteFile();
+                    safe->proc.clearAllEditsFor (id);
+                    safe->reloadLibraryAndSelect ({});
+                    safe->setStatus ("Deleted \"" + title + "\"");
+                }));
+        }
+    });
 }

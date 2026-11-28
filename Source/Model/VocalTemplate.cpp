@@ -211,6 +211,9 @@ bool VocalTemplate::fromVar (const juce::var& v, VocalTemplate& out, juce::Strin
     out.vibe         = str (v, "vibe");
     out.artwork      = str (v, "artwork");
     out.accentColour = str (v, "accentColour");
+    out.basedOn      = str (v, "basedOn");
+    out.userTemplate = (bool) v.getProperty ("userTemplate", false);
+    out.raw          = v;
 
     const auto ctx = out.id.isNotEmpty() ? out.id : juce::String ("<no id>");
 

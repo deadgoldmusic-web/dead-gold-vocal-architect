@@ -224,13 +224,16 @@ const dg::VocalTemplate* VocalArchitectProcessor::getSelectedTemplate() const
 
 dg::ChainEdits VocalArchitectProcessor::getChainEdits() const
 {
-    dg::ChainEdits e;
     auto* t = getSelectedTemplate();
     if (t == nullptr)
-        return e;
+        return {};
+    return getChainEditsFor (t->id, state.getProperty (idRole, "lead").toString());
+}
 
-    auto key = t->id + "/" + state.getProperty (idRole, "lead").toString();
-    auto node = state.getChildWithName (idEdits).getChildWithProperty ("key", key);
+dg::ChainEdits VocalArchitectProcessor::getChainEditsFor (const juce::String& templateId, const juce::String& roleKey) const
+{
+    dg::ChainEdits e;
+    auto node = state.getChildWithName (idEdits).getChildWithProperty ("key", templateId + "/" + roleKey);
     if (! node.isValid())
         return e;
 
@@ -242,6 +245,14 @@ dg::ChainEdits VocalArchitectProcessor::getChainEdits() const
         if (child.hasType ("Override"))
             e.overrides[child.getProperty ("key").toString()] = child.getProperty ("value").toString();
     return e;
+}
+
+void VocalArchitectProcessor::clearAllEditsFor (const juce::String& templateId)
+{
+    auto edits = state.getChildWithName (idEdits);
+    for (int i = edits.getNumChildren(); --i >= 0;)
+        if (edits.getChild (i).getProperty ("key").toString().startsWith (templateId + "/"))
+            edits.removeChild (i, nullptr);
 }
 
 static juce::String editsKey (const VocalArchitectProcessor& p)

@@ -15,6 +15,7 @@
 #include "Export/RecipeExporter.h"
 #include "Analysis/KeyDetector.h"
 #include "Analysis/VocalAssistant.h"
+#include "Model/TemplateWriter.h"
 #include <juce_audio_formats/juce_audio_formats.h>
 
 #include <iostream>
@@ -67,7 +68,8 @@ static int validate (const TemplateLibrary& lib, const Palette& palette)
                 auto idx = order.indexOf (s.slot);
                 if (idx >= 0)
                 {
-                    if (idx < lastCore) report (ctx + ": slot '" + s.slot + "' is out of canonical order");
+                    if (idx < lastCore && ! t.userTemplate)   // your own templates may use any order
+                        report (ctx + ": slot '" + s.slot + "' is out of canonical order");
                     lastCore = juce::jmax (lastCore, idx);
                 }
                 else if (! juce::StringArray { "rider", "fx", "utility" }.contains (s.slot))
@@ -266,6 +268,47 @@ int main (int argc, char* argv[])
                       << "\n    why: " << a.reason << "\n";
         for (auto& n : report.mixNotes)
             std::cout << "note: " << n << "\n";
+        return 0;
+    }
+
+    if (cmd == "mktemplate" && args.size() > 4)
+    {
+        // Simulates "Save as My Template" with typical edits on the lead role.
+        auto* base = lib.findById (args[3]);
+        if (base == nullptr) { std::cout << "unknown template id\n"; return 2; }
+        TemplateWriter::RoleEdits edits;
+        auto& lead = edits[0];
+        lead.order = { 1, 0 };                                    // cleanup EQ before tune
+        lead.disabled.insert ((int) base->role (VocalRole::lead).chain.size() - 1);   // last card off
+        lead.overrides[ChainEdits::chainKey (2, "Ratio")] = "8:1";
+        lead.overrides[ChainEdits::sendLevelKey ("reverb")] = "-25 dB";
+        lead.overrides[ChainEdits::roleLevelKey()] = "0 dB (reference)  |  trim +1.5 dB vs beat";
+
+        auto id = TemplateWriter::makeId (args[4], lib);
+        auto t = TemplateWriter::build (*base, edits, id, args[4], "My test notes");
+        juce::File written;
+        auto res = TemplateWriter::save (t, written);
+        if (res.failed()) { std::cout << res.getErrorMessage() << "\n"; return 1; }
+        std::cout << "wrote " << written.getFullPathName() << "\n";
+
+        TemplateLibrary mine;
+        mine.loadFromFile (written);
+        for (auto& e : mine.getErrors()) std::cout << "  ! " << e << "\n";
+        auto* loaded = mine.findById (id);
+        if (loaded == nullptr) { std::cout << "reload failed\n"; return 1; }
+        SessionContext sc; sc.bpm = 120.0;
+        auto r = RecipeBuilder::build (*loaded, sc, nullptr, &palette);
+        std::cout << "loaded '" << loaded->displayName << "' user=" << (loaded->userTemplate ? "yes" : "no")
+                  << " basedOn='" << loaded->basedOn << "' level='" << r.level << "'\n";
+        for (auto& st : r.chain)
+        {
+            std::cout << "  " << st.slotLabel << " - " << st.plugin << (st.enabled ? "" : " (OFF)");
+            for (auto& kv : st.settings) if (kv.first == "Ratio") std::cout << "  Ratio=" << kv.second;
+            std::cout << "\n";
+        }
+        for (auto& b : r.sends)
+            std::cout << "  send " << b.key << " " << b.sendLevel << "  first setting: "
+                      << (b.chain.empty() || b.chain[0].settings.empty() ? juce::String() : b.chain[0].settings[1].second) << "\n";
         return 0;
     }
 

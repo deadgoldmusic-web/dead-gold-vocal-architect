@@ -121,6 +121,18 @@ docs/                    <- screenshots, sample PDF
 
 ## Templates
 
+### My Templates (save your own from the plugin)
+Set a style up the way you like it, then click **+ Save as My Template** (under the style list):
+- **Saved:** your card order, switched-off cards and accepted AI Assistant changes (EQ moves, send levels, fader trim), for **all 4 roles**.
+- **Stays live:** delay, reverb and Tune values remain BPM/key tokens, so the template follows each new song's tempo and key.
+- **Where it goes:** a normal template file, `<user Templates folder>/user-<name>.json` (marked `"userTemplate": true`, with `"basedOn"` naming the original style). You can share it or edit it by hand.
+- **Finding them:** the **Mine** chip shows only your templates.
+- **Managing them:** right-click one to **Rename**, **Delete** (moved to the trash) or **Show file**.
+- **Updating:** while a My Template is loaded, *Save* offers **Update this template**, which writes your current changes back into it.
+- **Copying a built-in style:** right-click any of the 45 and choose **Save a copy as My Template**.
+
+Plugin-window tweaks made in Host Mode are saved with your DAW session, not in the template.
+
 ### Where they're loaded from
 1. The factory `Resources/templates.json`, embedded in the plugin.
 2. Every `*.json` file in your user templates folder. A template with the **same `id` overrides** the factory one; a new id adds a style.
