@@ -22,6 +22,45 @@ Pick an artist-inspired style, the song key, BPM and vocal role (Lead, Doubles, 
 
 ![Style dropdown](docs/preview-style-dropdown.png)
 
+## Key detection + AI Assistant (predictive)
+Both run inside the plugin: no internet, no account, and your audio never leaves your machine.
+
+**Routing.** Put the plugin on the vocal track. For best results, also send the beat to the plugin's **sidechain input** ("Beat (Sidechain)"). Or skip the routing and analyse exported stems from a file.
+
+**Detect Key**: *Listen live* (about 12 s of the song) or *Analyse an audio file*. It uses the beat when it's available, otherwise the vocal. It sets Key + Scale, so Waves Tune Real-Time gets the right notes, and shows the confidence and the runner-up key (usually the relative major or minor). Method: chroma (pitch-class) analysis matched to Krumhansl key profiles, plus bass-note tonic weighting. It scores 24/24 on the built-in synthetic test (`dgva_cli keytest`).
+
+**AI Assistant**: *Listen live* (about 20 s: vocal on the input, beat on the sidechain) or *Analyse audio files* (vocal stem + optional beat stem). It measures both signals and **predicts changes to the loaded preset**:
+
+| Prediction | Based on |
+|---|---|
+| Song key / Tune | key detection |
+| Cleanup EQ HPF | where the voice's low end really starts |
+| Low-mid cut frequency (+ depth) | where the vocal and beat both pile up (180-650 Hz) |
+| Dynamic harshness band | the vocal's harshest area (2-5.5 kHz) |
+| Tone EQ presence boost | where the beat leaves a pocket (1.5-6 kHz) |
+| De-esser frequency | where this voice's sibilance peaks (5.5-10 kHz) |
+| Compressor 1 gain reduction | the vocal's dynamic range (quiet vs loud phrases) |
+| Air amount | the vocal's top end vs the beat's |
+| Vocal fader trim | vocal level vs beat level |
+| Reverb / delay send levels | how dense or sparse the beat is |
+
+Each prediction shows **before -> after** with the reason. Untick anything you don't want and click **Apply selected**. Applied settings are marked **AI** on the cards, are saved with the session and are included in every export. **Reset chain** removes them. Mix notes cover advice that isn't a single setting (e.g. "dip the beat 1-2 dB at 1.6 kHz with a sidechained F6 band").
+
+It gives you a song-specific starting point; it does not replace listening.
+
+![Assistant](docs/preview-assistant.png)
+
+### Test it from the command line
+```bash
+./build/dgva_cli_artefacts/Release/dgva_cli keytest
+```
+```bash
+./build/dgva_cli_artefacts/Release/dgva_cli detectkey beat.wav
+```
+```bash
+./build/dgva_cli_artefacts/Release/dgva_cli assist Resources/templates.json Resources/palette.json late-night-rnb-01 lead vocal.wav beat.wav
+```
+
 ---
 
 ## Build

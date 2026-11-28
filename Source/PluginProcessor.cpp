@@ -13,7 +13,8 @@ const juce::Identifier VocalArchitectProcessor::idEdits ("Edits");
 VocalArchitectProcessor::VocalArchitectProcessor()
     : AudioProcessor (BusesProperties()
                           .withInput ("Input", juce::AudioChannelSet::stereo(), true)
-                          .withOutput ("Output", juce::AudioChannelSet::stereo(), true))
+                          .withOutput ("Output", juce::AudioChannelSet::stereo(), true)
+                          .withInput ("Beat (Sidechain)", juce::AudioChannelSet::stereo(), false))
 {
     juce::String err;
     palette.loadFromJson (juce::String::fromUTF8 (DGVAData::palette_json, DGVAData::palette_jsonSize), err);
@@ -46,7 +47,26 @@ bool VocalArchitectProcessor::isBusesLayoutSupported (const BusesLayout& layouts
     const auto out = layouts.getMainOutputChannelSet();
     if (out != juce::AudioChannelSet::mono() && out != juce::AudioChannelSet::stereo())
         return false;
-    return in == out || (in == juce::AudioChannelSet::mono() && out == juce::AudioChannelSet::stereo());
+    if (! (in == out || (in == juce::AudioChannelSet::mono() && out == juce::AudioChannelSet::stereo())))
+        return false;
+
+    if (layouts.inputBuses.size() > 1)   // optional sidechain for the beat
+    {
+        const auto sc = layouts.getChannelSet (true, 1);
+        if (! sc.isDisabled() && sc != juce::AudioChannelSet::mono() && sc != juce::AudioChannelSet::stereo())
+            return false;
+    }
+    return true;
+}
+
+void VocalArchitectProcessor::prepareToPlay (double sampleRate, int maxBlockSize)
+{
+    analysis.prepare (sampleRate, maxBlockSize);
+}
+
+bool VocalArchitectProcessor::hasSidechain() const
+{
+    return getBusCount (true) > 1 && getBus (true, 1) != nullptr && getBus (true, 1)->isEnabled();
 }
 
 void VocalArchitectProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
@@ -58,9 +78,40 @@ void VocalArchitectProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
             if (auto bpm = pos->getBpm())
                 hostBpm.store (*bpm);
 
+    const int n = buffer.getNumSamples();
+    auto mainIn = getBusBuffer (buffer, true, 0);
+
+    // Song analysis: copy mono vocal (+ beat from the sidechain) into the analysis FIFOs.
+    // Must happen before the mono->stereo copy below, which can overwrite sidechain channels.
+    if (analysis.isCapturing() && n <= (int) analysis.vocalScratch.size())
+    {
+        auto downmix = [n] (const juce::AudioBuffer<float>& b, std::vector<float>& dst)
+        {
+            const int chs = b.getNumChannels();
+            if (chs == 0)
+                return false;
+            juce::FloatVectorOperations::copy (dst.data(), b.getReadPointer (0), n);
+            for (int ch = 1; ch < chs; ++ch)
+                juce::FloatVectorOperations::add (dst.data(), b.getReadPointer (ch), n);
+            if (chs > 1)
+                juce::FloatVectorOperations::multiply (dst.data(), 1.0f / (float) chs, n);
+            return true;
+        };
+
+        const bool haveVocal = downmix (mainIn, analysis.vocalScratch);
+        bool haveBeat = false;
+        if (hasSidechain())
+        {
+            auto sc = getBusBuffer (buffer, true, 1);
+            haveBeat = downmix (sc, analysis.beatScratch);
+        }
+        analysis.pushAudio (haveVocal ? analysis.vocalScratch.data() : nullptr,
+                            haveBeat ? analysis.beatScratch.data() : nullptr, n);
+    }
+
     // Mono in -> stereo out: copy the input to both sides. Otherwise pass-through.
-    if (getTotalNumInputChannels() == 1 && buffer.getNumChannels() > 1)
-        buffer.copyFrom (1, 0, buffer, 0, 0, buffer.getNumSamples());
+    if (mainIn.getNumChannels() == 1 && getMainBusNumOutputChannels() > 1)
+        buffer.copyFrom (1, 0, buffer, 0, 0, n);
 }
 
 //==============================================================================
@@ -99,6 +150,9 @@ dg::ChainEdits VocalArchitectProcessor::getChainEdits() const
         if (s.isNotEmpty()) e.order.push_back (s.getIntValue());
     for (auto& s : juce::StringArray::fromTokens (node.getProperty ("disabled").toString(), ",", ""))
         if (s.isNotEmpty()) e.disabled.insert (s.getIntValue());
+    for (auto child : node)
+        if (child.hasType ("Override"))
+            e.overrides[child.getProperty ("key").toString()] = child.getProperty ("value").toString();
     return e;
 }
 
@@ -128,6 +182,15 @@ void VocalArchitectProcessor::setChainEdits (const dg::ChainEdits& e)
     for (auto i : e.disabled) disabled.add (juce::String (i));
     node.setProperty ("order", order.joinIntoString (","), nullptr);
     node.setProperty ("disabled", disabled.joinIntoString (","), nullptr);
+
+    node.removeAllChildren (nullptr);
+    for (auto& [k, v] : e.overrides)
+    {
+        juce::ValueTree o ("Override");
+        o.setProperty ("key", k, nullptr);
+        o.setProperty ("value", v, nullptr);
+        node.appendChild (o, nullptr);
+    }
 }
 
 void VocalArchitectProcessor::resetChainEdits()

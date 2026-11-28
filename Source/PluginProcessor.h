@@ -4,6 +4,7 @@
 #include "Model/TemplateLibrary.h"
 #include "Model/Palette.h"
 #include "Engine/RecipeBuilder.h"
+#include "Analysis/AnalysisService.h"
 
 /** Recipe Mode: the processor passes audio through untouched. It owns the
     template library and the user's selections (saved with the DAW session),
@@ -15,7 +16,7 @@ public:
     ~VocalArchitectProcessor() override = default;
 
     //==============================================================================
-    void prepareToPlay (double, int) override {}
+    void prepareToPlay (double sampleRate, int maxBlockSize) override;
     void releaseResources() override {}
     bool isBusesLayoutSupported (const BusesLayout&) const override;
     void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
@@ -56,6 +57,10 @@ public:
 
     /** 0 if the host has not reported a tempo yet. */
     double getHostBpm() const { return hostBpm.load(); }
+
+    /** Song analysis (key detection + predictive assistant). */
+    dg::AnalysisService analysis;
+    bool hasSidechain() const;
 
     static const juce::Identifier idTemplate, idRole, idKey, idScale, idBpm, idSyncBpm, idEdits;
 

@@ -5,6 +5,7 @@
 #include "UI/StyleBrowser.h"
 #include "UI/ChainView.h"
 #include "UI/SendsPanel.h"
+#include "UI/AssistantPanel.h"
 
 /** Shows the loaded style's black & white name cover; click opens the cover-grid dropdown. */
 class StylePickerButton : public juce::Component,
@@ -34,7 +35,8 @@ private:
       bottom  : exports, ownership filter (Host Mode), status, disclaimer */
 class VocalArchitectEditor : public juce::AudioProcessorEditor,
                              public juce::DragAndDropContainer,
-                             private juce::Timer
+                             private juce::Timer,
+                             private juce::ChangeListener
 {
 public:
     explicit VocalArchitectEditor (VocalArchitectProcessor&);
@@ -45,6 +47,11 @@ public:
 
 private:
     void timerCallback() override;
+    void changeListenerCallback (juce::ChangeBroadcaster*) override;
+    void startAnalysis (dg::AnalysisService::Mode);
+    void showAnalysisMenu (dg::AnalysisService::Mode, juce::Component& target);
+    void handleAnalysisFinished();
+    void applyAdjustments (const std::vector<dg::VocalAssistant::Adjustment>&);
     void refresh();
     void selectTemplate (const juce::String& id);
     void exportAs (const juce::String& extension);
@@ -67,6 +74,9 @@ private:
     juce::ComboBox keyBox, scaleBox;
     juce::Slider bpmSlider { juce::Slider::IncDecButtons, juce::Slider::TextBoxLeft };
     juce::ToggleButton syncBpm { "Sync host" };
+    juce::TextButton detectKeyButton { "Detect Key" }, assistButton { "AI Assistant" };
+    bool analysisHandled = true;
+    dg::AssistantPanel assistantPanel;
 
     // panels
     dg::StyleBrowser browser { proc.getLibrary(), artwork };
@@ -76,7 +86,7 @@ private:
 
     // bottom bar
     juce::TextButton copyButton { "Copy recipe" }, txtButton { "TXT" }, jsonButton { "JSON" }, pdfButton { "PDF" },
-                     resetButton { "Reset order" }, folderButton { "Templates folder" }, reloadButton { "Reload" };
+                     resetButton { "Reset chain" }, folderButton { "Templates folder" }, reloadButton { "Reload" };
     juce::ToggleButton ownedOnly { "Show only plugins I own" };
     juce::Label statusLabel;
 

@@ -107,7 +107,9 @@ target_sources(DeadGoldVocalArchitect PRIVATE
     Source/UI/DeadGoldLookAndFeel.cpp
     Source/UI/StyleBrowser.cpp
     Source/UI/ChainView.cpp
-    Source/UI/SendsPanel.cpp)
+    Source/UI/SendsPanel.cpp
+    Source/UI/AssistantPanel.cpp
+    Source/Analysis/AnalysisService.cpp)
 
 target_include_directories(DeadGoldVocalArchitect PRIVATE Source)
 

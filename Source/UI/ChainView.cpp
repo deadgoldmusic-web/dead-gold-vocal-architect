@@ -133,9 +133,10 @@ void ChainCard::paint (juce::Graphics& g)
         auto rowH = (int) juce::jmax (18.0f, tl.getHeight() + 4.0f);
         auto row = body.removeFromTop (rowH);
 
-        g.setColour (Colours::textDim.withAlpha (alpha));
-        g.setFont (labelFont());
-        g.drawText (name, row.withWidth (nameColW - 8).withHeight (18), juce::Justification::centredLeft, true);
+        const bool ai = step.adjusted.contains (name);
+        g.setColour ((ai ? Colours::goldBright : Colours::textDim).withAlpha (alpha));
+        g.setFont (ai ? juce::Font (juce::FontOptions (12.0f, juce::Font::bold)) : labelFont());
+        g.drawText (ai ? "AI  " + name : name, row.withWidth (nameColW - 8).withHeight (18), juce::Justification::centredLeft, true);
 
         g.setOpacity (alpha);
         tl.draw (g, row.withTrimmedLeft (nameColW).toFloat().withTrimmedTop (1.0f));

@@ -214,8 +214,8 @@ VocalArchitectEditor::VocalArchitectEditor (VocalArchitectProcessor& p)
     txtButton.onClick  = [this] { exportAs ("txt"); };
     jsonButton.onClick = [this] { exportAs ("json"); };
     pdfButton.onClick  = [this] { exportAs ("pdf"); };
-    resetButton.setTooltip ("Restore the original plugin order and switch every card back on");
-    resetButton.onClick = [this] { proc.resetChainEdits(); refresh(); setStatus ("Chain reset to the template order"); };
+    resetButton.setTooltip ("Restore the template: original plugin order, every card on, assistant changes removed");
+    resetButton.onClick = [this] { proc.resetChainEdits(); refresh(); setStatus ("Chain reset to the template"); };
     folderButton.setTooltip ("Open your editable templates folder (copies templates.json there the first time)");
     folderButton.onClick = []
     {
@@ -242,6 +242,21 @@ VocalArchitectEditor::VocalArchitectEditor (VocalArchitectProcessor& p)
     statusLabel.setJustificationType (juce::Justification::centredRight);
     addAndMakeVisible (statusLabel);
 
+    detectKeyButton.setTooltip ("Listen to the song for ~12 s and set the key/scale (uses the beat on the sidechain if routed, otherwise the vocal)");
+    detectKeyButton.onClick = [this] { showAnalysisMenu (dg::AnalysisService::Mode::keyOnly, detectKeyButton); };
+    addAndMakeVisible (detectKeyButton);
+
+    assistButton.setTooltip ("Predictive assistant: play ~20 s of the song (vocal on the input, beat on the sidechain). "
+                             "It detects the key and predicts EQ, compression, de-ess, air, level and send changes for this preset.");
+    assistButton.onClick = [this] { showAnalysisMenu (dg::AnalysisService::Mode::full, assistButton); };
+    addAndMakeVisible (assistButton);
+
+    assistantPanel.onApply = [this] (const std::vector<dg::VocalAssistant::Adjustment>& sel) { applyAdjustments (sel); };
+    assistantPanel.onClose = [this] { assistantPanel.setVisible (false); };
+    addChildComponent (assistantPanel);
+
+    proc.analysis.addChangeListener (this);
+
     setResizable (true, true);
     setResizeLimits (1100, 760, 2600, 1700);
     setSize (1340, 900);
@@ -254,6 +269,7 @@ VocalArchitectEditor::VocalArchitectEditor (VocalArchitectProcessor& p)
 
 VocalArchitectEditor::~VocalArchitectEditor()
 {
+    proc.analysis.removeChangeListener (this);
     setLookAndFeel (nullptr);
 }
 
@@ -360,7 +376,11 @@ void VocalArchitectEditor::paint (juce::Graphics& g)
         g.drawText ("VOCAL ARCHITECT", r.removeFromLeft (200), juce::Justification::centredLeft);
 
         auto light = r.removeFromRight (150).toFloat().withSizeKeepingCentre (150.0f, 26.0f);
-        dg::Booth::drawOnAirLight (g, light, true, "ON AIR  " + current.roleName.toUpperCase());
+        if (proc.analysis.isCapturing())
+            dg::Booth::drawOnAirLight (g, light, (juce::Time::getMillisecondCounter() / 500) % 2 == 0,
+                                       "LISTENING " + juce::String ((int) (proc.analysis.getProgress() * 100.0)) + "%");
+        else
+            dg::Booth::drawOnAirLight (g, light, true, "ON AIR  " + current.roleName.toUpperCase());
 
         r.removeFromRight (16);
         g.setColour (dg::Colours::textDim);
@@ -429,6 +449,7 @@ void VocalArchitectEditor::resized()
         stylePicker.setBounds (t.removeFromLeft (330));
         t.removeFromLeft (16);
         auto row1 = t.removeFromTop (30);
+        assistButton.setBounds (row1.removeFromRight (juce::jmin (150, row1.getWidth() / 5)).reduced (3, 0));
         const int roleW = juce::jmin (140, row1.getWidth() / 4);
         for (auto& b : roleButtons)
             b.setBounds (row1.removeFromLeft (roleW).reduced (3, 0));
@@ -438,6 +459,7 @@ void VocalArchitectEditor::resized()
         scaleBox.setBounds (row2.removeFromLeft (190).reduced (3, 0));
         bpmSlider.setBounds (row2.removeFromLeft (180).reduced (3, 0));
         syncBpm.setBounds (row2.removeFromLeft (110).reduced (3, 0));
+        detectKeyButton.setBounds (row2.removeFromRight (juce::jmin (150, juce::jmax (100, row2.getWidth()))).reduced (3, 0));
     }
     r.removeFromTop (12);
 
@@ -476,4 +498,156 @@ void VocalArchitectEditor::resized()
 
     chainView.layoutCards (chainViewport.getMaximumVisibleWidth());
     sendsPanel.layoutContent (sendsViewport.getMaximumVisibleWidth());
+
+    assistantPanel.setBounds (getLocalBounds().withTrimmedTop (headerArea.getBottom()));
+}
+
+//==============================================================================
+void VocalArchitectEditor::startAnalysis (dg::AnalysisService::Mode mode)
+{
+    assistantPanel.setVisible (false);
+    const bool full = mode == dg::AnalysisService::Mode::full;
+    proc.analysis.start (mode, full ? 20.0 : 12.0);
+    analysisHandled = false;
+    detectKeyButton.setButtonText (full ? "Detect Key" : "Stop");
+    assistButton.setButtonText (full ? "Stop" : "AI Assistant");
+    setStatus (juce::String (proc.hasSidechain() ? "Listening to vocal + beat (sidechain)" : "Listening to the input (no sidechain beat routed)")
+               + ". Play the song...");
+}
+
+void VocalArchitectEditor::changeListenerCallback (juce::ChangeBroadcaster*)
+{
+    auto& a = proc.analysis;
+    if (a.isCapturing())
+    {
+        setStatus ("Listening... " + juce::String (a.getElapsedAudioSeconds(), 1) + " s of audio  ("
+                   + juce::String ((int) (a.getProgress() * 100.0)) + "%). Play the song.");
+        repaint (headerArea);
+        return;
+    }
+
+    detectKeyButton.setButtonText ("Detect Key");
+    assistButton.setButtonText ("AI Assistant");
+    repaint (headerArea);
+
+    if (a.isFinished() && ! analysisHandled)
+    {
+        analysisHandled = true;
+        handleAnalysisFinished();
+    }
+}
+
+void VocalArchitectEditor::handleAnalysisFinished()
+{
+    auto& a = proc.analysis;
+
+    if (a.getMode() == dg::AnalysisService::Mode::keyOnly)
+    {
+        if (! a.keyResult.has_value())
+        {
+            setStatus ("No tonal audio heard. Play the song (beat on the sidechain, or the vocal) and try again.");
+            return;
+        }
+        auto& k = *a.keyResult;
+        keyBox.setSelectedItemIndex (k.best.keyIndex, juce::sendNotification);
+        scaleBox.setSelectedItemIndex (k.best.minor ? 0 : 1, juce::sendNotification);
+        setStatus ("Key: " + k.best.name() + " (" + k.confidence + " confidence, from the " + a.keySource
+                   + "). Runner-up: " + k.runnerUp.name());
+        return;
+    }
+
+    auto report = dg::VocalAssistant::predict (current, a.vocalResult, a.beatResult, a.keyResult,
+                                               keyBox.getSelectedItemIndex(), scaleBox.getSelectedItemIndex());
+    auto* t = proc.getSelectedTemplate();
+    assistantPanel.setReport (report, t != nullptr ? (t->inspiredBy.isNotEmpty() ? t->inspiredBy : t->displayName) : juce::String(),
+                              current.roleName);
+    assistantPanel.setVisible (true);
+    assistantPanel.toFront (true);
+    setStatus ("Assistant: " + juce::String ((int) report.adjustments.size()) + " predicted adjustment(s). Review and apply.");
+}
+
+void VocalArchitectEditor::applyAdjustments (const std::vector<dg::VocalAssistant::Adjustment>& sel)
+{
+    auto e = proc.getChainEdits();
+    int applied = 0;
+    for (auto& adj : sel)
+    {
+        if (adj.overrideKey == "session:key")
+        {
+            auto parts = juce::StringArray::fromTokens (adj.payload, "|", "");
+            if (parts.size() == 2)
+            {
+                keyBox.setSelectedItemIndex (parts[0].getIntValue(), juce::sendNotification);
+                scaleBox.setSelectedItemIndex (parts[1].getIntValue(), juce::sendNotification);
+                ++applied;
+            }
+            continue;
+        }
+        e.overrides[adj.overrideKey] = adj.after;
+        ++applied;
+    }
+    proc.setChainEdits (e);
+    assistantPanel.setVisible (false);
+    refresh();
+    setStatus ("Applied " + juce::String (applied) + " assistant change(s). Changed settings are marked AI on the cards. Reset chain undoes them.");
+}
+
+void VocalArchitectEditor::showAnalysisMenu (dg::AnalysisService::Mode mode, juce::Component& target)
+{
+    if (proc.analysis.isCapturing())
+    {
+        proc.analysis.cancel();
+        setStatus ("Analysis cancelled");
+        return;
+    }
+
+    const bool full = mode == dg::AnalysisService::Mode::full;
+    juce::PopupMenu m;
+    m.setLookAndFeel (&lnf);
+    m.addSectionHeader (full ? "AI ASSISTANT" : "DETECT KEY");
+    m.addItem (1, "Listen live: play the song now" + juce::String (full ? " (vocal on input, beat on sidechain)" : ""));
+    m.addItem (2, full ? "Analyse audio files... (vocal stem + beat stem)" : "Analyse an audio file... (beat or full song)");
+
+    juce::Component::SafePointer<VocalArchitectEditor> safe (this);
+    m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&target), [safe, mode, full] (int r)
+    {
+        if (safe == nullptr || r == 0)
+            return;
+        if (r == 1)
+        {
+            safe->startAnalysis (mode);
+            return;
+        }
+
+        auto formats = juce::String ("*.wav;*.aif;*.aiff;*.flac;*.mp3;*.ogg");
+        safe->chooser = std::make_unique<juce::FileChooser> (full ? "Choose the VOCAL stem" : "Choose the song or beat", juce::File(), formats);
+        safe->chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
+                                    [safe, mode, full, formats] (const juce::FileChooser& fc)
+        {
+            if (safe == nullptr || fc.getResult() == juce::File())
+                return;
+            auto first = fc.getResult();
+            if (! full)
+            {
+                // For key detection a single file is treated as the "vocal" input (it may be a full mix).
+                if (! safe->proc.analysis.analyseFiles (mode, first, {}))
+                    safe->setStatus ("Could not read " + first.getFileName());
+                else
+                    safe->analysisHandled = false, safe->changeListenerCallback (nullptr);
+                return;
+            }
+            safe->chooser = std::make_unique<juce::FileChooser> ("Choose the BEAT stem (Cancel for vocal-only analysis)", first.getParentDirectory(), formats);
+            safe->chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
+                                        [safe, mode, first] (const juce::FileChooser& fc2)
+            {
+                if (safe == nullptr)
+                    return;
+                safe->setStatus ("Analysing " + first.getFileName() + "...");
+                if (! safe->proc.analysis.analyseFiles (mode, first, fc2.getResult()))
+                    safe->setStatus ("Could not read " + first.getFileName());
+                else
+                    safe->analysisHandled = false, safe->changeListenerCallback (nullptr);
+            });
+        });
+    });
 }
