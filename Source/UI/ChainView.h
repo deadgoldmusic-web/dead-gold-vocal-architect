@@ -5,6 +5,14 @@
 
 namespace dg
 {
+/** Ownership / Host Mode status shown under a card's title. */
+struct CardBadge
+{
+    juce::String text;
+    juce::Colour colour;
+    bool canOpen = false;   // Host Mode: plugin window available
+};
+
 /** One plugin in the insert chain: header, purpose, every setting, on/off,
     copy-to-clipboard and a drag handle for reordering. */
 class ChainCard : public juce::Component,
@@ -13,13 +21,14 @@ class ChainCard : public juce::Component,
 public:
     ChainCard();
 
-    void setStep (const ResolvedStep&, int displayIndex);
+    void setStep (const ResolvedStep&, int displayIndex, const CardBadge& = {});
     int getIdealHeight (int width) const;
     int getTemplateIndex() const { return step.templateIndex; }
 
     std::function<void (int templateIndex, bool enabled)> onToggle;
     std::function<void (int fromTemplateIndex, int toTemplateIndex)> onReorder;
     std::function<void (const juce::String&)> onStatus;
+    std::function<void (int templateIndex)> onOpen;
 
     void paint (juce::Graphics&) override;
     void resized() override;
@@ -38,9 +47,10 @@ private:
     juce::Rectangle<int> handleArea() const { return { 0, 0, 26, headerH }; }
 
     ResolvedStep step;
+    CardBadge badge;
     int index = 0;
     bool dragHover = false;
-    juce::TextButton powerButton { "ON" }, copyButton { "Copy" };
+    juce::TextButton powerButton { "ON" }, copyButton { "Copy" }, openButton { "Open" };
 };
 
 /** Scrollable column of ChainCards for the current recipe. */
@@ -55,6 +65,8 @@ public:
     std::function<void (int templateIndex, bool enabled)> onToggle;
     std::function<void (std::vector<int> newOrder)> onReorder;
     std::function<void (const juce::String&)> onStatus;
+    std::function<void (int templateIndex)> onOpen;
+    std::function<CardBadge (const ResolvedStep&)> badgeFor;
 
 private:
     juce::OwnedArray<ChainCard> cards;

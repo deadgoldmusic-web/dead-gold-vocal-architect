@@ -5,6 +5,8 @@
 #include "Model/Palette.h"
 #include "Engine/RecipeBuilder.h"
 #include "Analysis/AnalysisService.h"
+#include "Host/PluginInventory.h"
+#include "Host/HostEngine.h"
 
 /** Recipe Mode: the processor passes audio through untouched. It owns the
     template library and the user's selections (saved with the DAW session),
@@ -17,7 +19,7 @@ public:
 
     //==============================================================================
     void prepareToPlay (double sampleRate, int maxBlockSize) override;
-    void releaseResources() override {}
+    void releaseResources() override;
     bool isBusesLayoutSupported (const BusesLayout&) const override;
     void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
     using AudioProcessor::processBlock;
@@ -62,12 +64,29 @@ public:
     dg::AnalysisService analysis;
     bool hasSidechain() const;
 
-    static const juce::Identifier idTemplate, idRole, idKey, idScale, idBpm, idSyncBpm, idEdits;
+    // ---- Host Mode
+    dg::PluginInventory& getInventory() { return inventory; }
+    dg::HostEngine& getHost() { return host; }
+    /** Recipe with the user's edits and, when "only plugins I own" is on, owned alternatives swapped in. */
+    dg::ResolvedRecipe buildCurrentRecipe() const;
+    bool isOwnedOnly() const { return (bool) state.getProperty (idOwnedOnly, false) && inventory.hasScanResults(); }
+    juce::String loadHostChain();        // message thread
+    void unloadHost();
+    bool isHostModeOn() const { return (bool) state.getProperty (idHostMode, false); }
+    juce::String getHostSignature() const { return hostSignature; }
+    static juce::String chainSignature (const dg::ResolvedRecipe&);
+
+    static const juce::Identifier idTemplate, idRole, idKey, idScale, idBpm, idSyncBpm, idEdits, idHostMode, idOwnedOnly;
 
 private:
     dg::TemplateLibrary library;
     dg::Palette palette;
     std::atomic<double> hostBpm { 0.0 };
+    dg::PluginInventory inventory { palette };
+    dg::HostEngine host { inventory };
+    juce::String hostSignature;
+    juce::String chainIdFor (const dg::ResolvedRecipe&) const;
 
+    JUCE_DECLARE_WEAK_REFERENCEABLE (VocalArchitectProcessor)
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (VocalArchitectProcessor)
 };

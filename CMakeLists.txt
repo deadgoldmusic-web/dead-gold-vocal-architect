@@ -109,7 +109,9 @@ target_sources(DeadGoldVocalArchitect PRIVATE
     Source/UI/ChainView.cpp
     Source/UI/SendsPanel.cpp
     Source/UI/AssistantPanel.cpp
-    Source/Analysis/AnalysisService.cpp)
+    Source/Analysis/AnalysisService.cpp
+    Source/Host/PluginInventory.cpp
+    Source/Host/HostEngine.cpp)
 
 target_include_directories(DeadGoldVocalArchitect PRIVATE Source)
 
@@ -117,6 +119,8 @@ target_compile_definitions(DeadGoldVocalArchitect PUBLIC
     JUCE_WEB_BROWSER=0
     JUCE_USE_CURL=0
     JUCE_VST3_CAN_REPLACE_VST2=0
+    JUCE_PLUGINHOST_VST3=1
+    JUCE_PLUGINHOST_AU=$<IF:$<BOOL:${APPLE}>,1,0>
     JUCE_DISPLAY_SPLASH_SCREEN=0
     JUCE_REPORT_APP_USAGE=0
     DGVA_VERSION_STRING="${PROJECT_VERSION}")
@@ -145,4 +149,31 @@ if(DGVA_BUILD_CLI)
     target_link_libraries(dgva_cli
         PRIVATE juce::juce_core juce::juce_audio_basics juce::juce_audio_formats
         PUBLIC  juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+endif()
+
+# ---------------------------------------------------------------------------
+# Test fixtures for Host Mode (OFF by default; never shipped). Stand-in plugins
+# named like palette entries, made by "DGVA Test Fixture", copied to ~/.vst3.
+# ---------------------------------------------------------------------------
+option(DGVA_BUILD_TEST_FIXTURES "Build stand-in plugins to test Host Mode without Waves/Slate" OFF)
+if(DGVA_BUILD_TEST_FIXTURES)
+    set(_fx_names "CLA-76 Stereo" "CLA-2A Stereo" "Fresh Air")
+    set(_fx_codes "Fx76" "Fx2A" "FxAi")
+    foreach(_i RANGE 0 2)
+        list(GET _fx_names ${_i} _name)
+        list(GET _fx_codes ${_i} _code)
+        math(EXPR _kind "${_i} + 1")
+        set(_target "DGVAFixture${_i}")
+        juce_add_plugin(${_target}
+            COMPANY_NAME "DGVA Test Fixture"
+            PRODUCT_NAME "${_name}"
+            PLUGIN_MANUFACTURER_CODE DgTf
+            PLUGIN_CODE ${_code}
+            FORMATS VST3
+            COPY_PLUGIN_AFTER_BUILD TRUE)
+        target_sources(${_target} PRIVATE tests/fixture/FixturePlugin.cpp)
+        target_compile_definitions(${_target} PRIVATE FIXTURE_KIND=${_kind} JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)
+        target_link_libraries(${_target} PRIVATE juce::juce_audio_utils PUBLIC juce::juce_recommended_config_flags)
+        juce_generate_juce_header(${_target})
+    endforeach()
 endif()

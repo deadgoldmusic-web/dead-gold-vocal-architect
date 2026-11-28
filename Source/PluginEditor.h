@@ -87,7 +87,11 @@ private:
     // bottom bar
     juce::TextButton copyButton { "Copy recipe" }, txtButton { "TXT" }, jsonButton { "JSON" }, pdfButton { "PDF" },
                      resetButton { "Reset chain" }, folderButton { "Templates folder" }, reloadButton { "Reload" };
-    juce::ToggleButton ownedOnly { "Show only plugins I own" };
+    juce::ToggleButton ownedOnly { "Only plugins I own" };
+    juce::TextButton scanButton { "Scan plugins" }, hostButton { "HOST MODE" };
+    void showScanMenu();
+    void toggleHostMode();
+    dg::CardBadge badgeFor (const dg::ResolvedStep&) const;
     juce::Label statusLabel;
 
     std::unique_ptr<juce::FileChooser> chooser;

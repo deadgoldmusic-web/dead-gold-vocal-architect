@@ -9,6 +9,8 @@ const juce::Identifier VocalArchitectProcessor::idScale ("scale");
 const juce::Identifier VocalArchitectProcessor::idBpm ("bpm");
 const juce::Identifier VocalArchitectProcessor::idSyncBpm ("syncBpm");
 const juce::Identifier VocalArchitectProcessor::idEdits ("Edits");
+const juce::Identifier VocalArchitectProcessor::idHostMode ("hostMode");
+const juce::Identifier VocalArchitectProcessor::idOwnedOnly ("ownedOnly");
 
 VocalArchitectProcessor::VocalArchitectProcessor()
     : AudioProcessor (BusesProperties()
@@ -62,6 +64,85 @@ bool VocalArchitectProcessor::isBusesLayoutSupported (const BusesLayout& layouts
 void VocalArchitectProcessor::prepareToPlay (double sampleRate, int maxBlockSize)
 {
     analysis.prepare (sampleRate, maxBlockSize);
+    host.prepare (sampleRate, maxBlockSize, juce::jmax (1, getMainBusNumOutputChannels()));
+}
+
+void VocalArchitectProcessor::releaseResources()
+{
+    host.release();
+}
+
+//==============================================================================
+juce::String VocalArchitectProcessor::chainSignature (const dg::ResolvedRecipe& r)
+{
+    juce::String sig;
+    for (auto& st : r.chain)
+    {
+        sig << st.templateIndex << (st.enabled ? "+" : "-") << st.plugin << "{";
+        for (auto& [k, v] : st.settings)
+            sig << k << "=" << v << ";";
+        sig << "}";
+    }
+    return sig;
+}
+
+juce::String VocalArchitectProcessor::chainIdFor (const dg::ResolvedRecipe& r) const
+{
+    return r.templateId + "/" + dg::roleKey (r.role);
+}
+
+dg::ResolvedRecipe VocalArchitectProcessor::buildCurrentRecipe() const
+{
+    auto* t = getSelectedTemplate();
+    if (t == nullptr)
+        return {};
+    auto edits = getChainEdits();
+    auto r = dg::RecipeBuilder::build (*t, getSessionContext(), &edits, &palette);
+
+    if (isOwnedOnly())
+    {
+        auto owned = [this] (const juce::String& n) { return inventory.isOwned (n); };
+        auto swap = [this, &owned] (dg::ResolvedStep& st, const juce::String& slot)
+        {
+            if (owned (st.plugin))
+                return;
+            auto alt = palette.closestOwnedAlternative (st.plugin, slot, owned);
+            auto* e = palette.find (alt);
+            if (alt.isEmpty() || e == nullptr)
+                return;
+            st.replaces = st.plugin;
+            st.plugin = alt;
+            st.vendor = e->vendor;
+            st.container = e->container;
+            st.notes = "Replaces " + st.replaces + " (not installed). The values are the " + st.replaces
+                     + " recipe; on " + alt + " aim for the same gain reduction, frequencies and amounts."
+                     + (st.notes.isNotEmpty() ? " " + st.notes : juce::String());
+        };
+        for (auto& st : r.chain)
+            swap (st, st.slot);
+        for (auto& bus : r.sends)
+            for (auto& st : bus.chain)
+                swap (st, st.slot == "utility" ? juce::String ("utility") : bus.type);
+    }
+    return r;
+}
+
+juce::String VocalArchitectProcessor::loadHostChain()
+{
+    auto r = buildCurrentRecipe();
+    auto summary = host.loadChain (r, palette, isOwnedOnly(), chainIdFor (r));
+    hostSignature = chainSignature (r);
+    setLatencySamples (host.getLatencySamples());
+    state.setProperty (idHostMode, true, nullptr);
+    return summary;
+}
+
+void VocalArchitectProcessor::unloadHost()
+{
+    host.unload();
+    hostSignature.clear();
+    setLatencySamples (0);
+    state.setProperty (idHostMode, false, nullptr);
 }
 
 bool VocalArchitectProcessor::hasSidechain() const
@@ -69,7 +150,7 @@ bool VocalArchitectProcessor::hasSidechain() const
     return getBusCount (true) > 1 && getBus (true, 1) != nullptr && getBus (true, 1)->isEnabled();
 }
 
-void VocalArchitectProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
+void VocalArchitectProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
 {
     juce::ScopedNoDenormals noDenormals;
 
@@ -112,6 +193,13 @@ void VocalArchitectProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
     // Mono in -> stereo out: copy the input to both sides. Otherwise pass-through.
     if (mainIn.getNumChannels() == 1 && getMainBusNumOutputChannels() > 1)
         buffer.copyFrom (1, 0, buffer, 0, 0, n);
+
+    // Host Mode: run the loaded Waves / Slate chain on the main bus.
+    if (host.isActive())
+    {
+        auto mainOut = getBusBuffer (buffer, false, 0);
+        host.process (mainOut, midi);
+    }
 }
 
 //==============================================================================
@@ -204,6 +292,17 @@ void VocalArchitectProcessor::resetChainEdits()
 //==============================================================================
 void VocalArchitectProcessor::getStateInformation (juce::MemoryBlock& dest)
 {
+    // Keep the hosted plugins' own states (tweaks made in their windows) with the session.
+    auto old = state.getChildWithName ("HostedStates");
+    if (old.isValid())
+        state.removeChild (old, nullptr);
+    if (host.isActive())
+    {
+        auto hs = host.saveStates();
+        hs.setProperty ("chainId", host.getChainId(), nullptr);
+        state.appendChild (hs, nullptr);
+    }
+
     if (auto xml = state.createXml())
         copyXmlToBinary (*xml, dest);
 }
@@ -214,7 +313,22 @@ void VocalArchitectProcessor::setStateInformation (const void* data, int size)
     {
         auto restored = juce::ValueTree::fromXml (*xml);
         if (restored.hasType (state.getType()))
+        {
             state.copyPropertiesAndChildrenFrom (restored, nullptr);
+
+            if (isHostModeOn())
+            {
+                auto hs = state.getChildWithName ("HostedStates");
+                if (hs.isValid())
+                    host.setPendingStates (hs, hs.getProperty ("chainId").toString());
+                // Plugin instances must be created on the message thread.
+                juce::MessageManager::callAsync ([safe = juce::WeakReference<VocalArchitectProcessor> (this)]
+                {
+                    if (safe != nullptr)
+                        safe->loadHostChain();
+                });
+            }
+        }
     }
 }
 

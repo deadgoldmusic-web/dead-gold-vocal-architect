@@ -193,6 +193,8 @@ VocalArchitectEditor::VocalArchitectEditor (VocalArchitectProcessor& p)
         setStatus ("Chain order changed (saved with your session)");
     };
     chainView.onStatus = [this] (const juce::String& s) { setStatus (s); };
+    chainView.onOpen = [this] (int idx) { proc.getHost().openEditor (idx); };
+    chainView.badgeFor = [this] (const dg::ResolvedStep& st) { return badgeFor (st); };
     chainViewport.setViewedComponent (&chainView, false);
     chainViewport.setScrollBarsShown (true, false);
     addAndMakeVisible (chainViewport);
@@ -232,10 +234,25 @@ VocalArchitectEditor::VocalArchitectEditor (VocalArchitectProcessor& p)
         refresh();
         setStatus (juce::String (proc.getLibrary().getTemplates().size()) + " styles reloaded");
     };
-    ownedOnly.setEnabled (false);
-    ownedOnly.setTooltip ("Available in Host Mode: scans your installed Waves / Slate plugins and suggests alternatives you own");
+    ownedOnly.setToggleState ((bool) proc.state.getProperty (P::idOwnedOnly, false), juce::dontSendNotification);
+    ownedOnly.setTooltip ("Swap any plugin you don't own for the closest Waves / Slate alternative you do own (run Scan plugins first)");
+    ownedOnly.onClick = [this]
+    {
+        proc.state.setProperty (P::idOwnedOnly, ownedOnly.getToggleState(), nullptr);
+        refresh();
+        setStatus (ownedOnly.getToggleState() ? "Showing only plugins you own: missing ones are swapped for the closest owned alternative"
+                                              : "Showing the original recipe");
+    };
+    scanButton.setTooltip ("Find your installed Waves / Slate plugins (VST3, and AU on macOS). Results are cached.");
+    scanButton.onClick = [this] { showScanMenu(); };
+    hostButton.setClickingTogglesState (true);
+    hostButton.setToggleState (proc.isHostModeOn(), juce::dontSendNotification);
+    hostButton.setTooltip ("Host Mode: load this chain inside Vocal Architect using your installed plugins, with settings applied where they can be mapped");
+    hostButton.onClick = [this] { toggleHostMode(); };
+    proc.getInventory().addChangeListener (this);
     for (auto* c : std::initializer_list<juce::Component*> { &copyButton, &txtButton, &jsonButton, &pdfButton, &resetButton,
-                                                            &folderButton, &reloadButton, &ownedOnly })
+                                                            &folderButton, &reloadButton, &ownedOnly,
+                                                            &scanButton, &hostButton })
         addAndMakeVisible (c);
 
     statusLabel.setColour (juce::Label::textColourId, dg::Colours::textDim);
@@ -270,17 +287,13 @@ VocalArchitectEditor::VocalArchitectEditor (VocalArchitectProcessor& p)
 VocalArchitectEditor::~VocalArchitectEditor()
 {
     proc.analysis.removeChangeListener (this);
+    proc.getInventory().removeChangeListener (this);
     setLookAndFeel (nullptr);
 }
 
 dg::ResolvedRecipe VocalArchitectEditor::buildRecipe() const
 {
-    if (auto* t = proc.getSelectedTemplate())
-    {
-        auto edits = proc.getChainEdits();
-        return dg::RecipeBuilder::build (*t, proc.getSessionContext(), &edits, &proc.getPalette());
-    }
-    return {};
+    return proc.buildCurrentRecipe();
 }
 
 void VocalArchitectEditor::selectTemplate (const juce::String& id)
@@ -301,6 +314,10 @@ void VocalArchitectEditor::setStatus (const juce::String& s)
 void VocalArchitectEditor::refresh()
 {
     current = buildRecipe();
+    ownedOnly.setEnabled (proc.getInventory().hasScanResults());
+
+    if (proc.getHost().isActive() && VocalArchitectProcessor::chainSignature (current) != proc.getHostSignature())
+        setStatus (proc.loadHostChain());
     lastShownBpm = current.bpm;
     bpmSlider.setEnabled (! syncBpm.getToggleState() || proc.getHostBpm() <= 0.0);
 
@@ -386,7 +403,7 @@ void VocalArchitectEditor::paint (juce::Graphics& g)
         g.setColour (dg::Colours::textDim);
         g.setFont (juce::Font (juce::FontOptions (12.5f)));
         auto bpmText = proc.getHostBpm() > 0.0 ? "HOST " + juce::String (proc.getHostBpm(), 1) + " BPM" : juce::String ("HOST BPM --");
-        g.drawText (bpmText + "     RECIPE MODE", r, juce::Justification::centredRight);
+        g.drawText (bpmText + (proc.getHost().isActive() ? "     HOST MODE" : "     RECIPE MODE"), r, juce::Justification::centredRight);
     }
 
     dg::Booth::drawBoothFrame (g, getLocalBounds().toFloat());
@@ -473,11 +490,13 @@ void VocalArchitectEditor::resized()
         jsonButton.setBounds (b.removeFromLeft (64).reduced (3, 0));
         pdfButton.setBounds (b.removeFromLeft (64).reduced (3, 0));
         b.removeFromLeft (10);
-        resetButton.setBounds (b.removeFromLeft (110).reduced (3, 0));
-        folderButton.setBounds (b.removeFromLeft (140).reduced (3, 0));
-        reloadButton.setBounds (b.removeFromLeft (80).reduced (3, 0));
+        resetButton.setBounds (b.removeFromLeft (104).reduced (3, 0));
+        folderButton.setBounds (b.removeFromLeft (132).reduced (3, 0));
+        reloadButton.setBounds (b.removeFromLeft (74).reduced (3, 0));
         b.removeFromLeft (10);
-        ownedOnly.setBounds (b.removeFromLeft (200));
+        scanButton.setBounds (b.removeFromLeft (116).reduced (3, 0));
+        ownedOnly.setBounds (b.removeFromLeft (160));
+        hostButton.setBounds (b.removeFromLeft (112).reduced (3, 0));
         statusLabel.setBounds (b);
     }
 
@@ -515,8 +534,26 @@ void VocalArchitectEditor::startAnalysis (dg::AnalysisService::Mode mode)
                + ". Play the song...");
 }
 
-void VocalArchitectEditor::changeListenerCallback (juce::ChangeBroadcaster*)
+void VocalArchitectEditor::changeListenerCallback (juce::ChangeBroadcaster* source)
 {
+    if (source == &proc.getInventory())
+    {
+        auto& inv = proc.getInventory();
+        if (inv.isScanning())
+        {
+            scanButton.setButtonText ("Stop scan");
+            setStatus ("Scanning " + juce::String ((int) (inv.getProgress() * 100.0f)) + "%  " + inv.getCurrentFile());
+        }
+        else
+        {
+            scanButton.setButtonText ("Scan plugins");
+            auto owned = inv.getOwnedPaletteNames();
+            setStatus ("Scan complete: " + juce::String (owned.size()) + " of the Waves / Slate plugins used by the templates are installed");
+            refresh();
+        }
+        return;
+    }
+
     auto& a = proc.analysis;
     if (a.isCapturing())
     {
@@ -650,4 +687,102 @@ void VocalArchitectEditor::showAnalysisMenu (dg::AnalysisService::Mode mode, juc
             });
         });
     });
+}
+
+//==============================================================================
+void VocalArchitectEditor::showScanMenu()
+{
+    auto& inv = proc.getInventory();
+    if (inv.isScanning())
+    {
+        inv.cancelScan();
+        return;
+    }
+    juce::PopupMenu m;
+    m.setLookAndFeel (&lnf);
+    m.addSectionHeader ("SCAN INSTALLED PLUGINS");
+    m.addItem (1, "Quick scan: Waves & Slate files only (recommended)");
+    m.addItem (2, "Full scan: every plugin in the standard folders");
+    m.addSeparator();
+    m.addItem (3, "Reveal plugin cache file", dg::PluginInventory::getCacheFile().existsAsFile());
+    juce::Component::SafePointer<VocalArchitectEditor> safe (this);
+    m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&scanButton), [safe] (int r)
+    {
+        if (safe == nullptr || r == 0)
+            return;
+        if (r == 3) { dg::PluginInventory::getCacheFile().revealToUser(); return; }
+        safe->proc.getInventory().startScan (r == 1);
+        safe->setStatus ("Scanning... WaveShell files can take a minute or two the first time.");
+    });
+}
+
+void VocalArchitectEditor::toggleHostMode()
+{
+    if (hostButton.getToggleState())
+    {
+        if (! proc.getInventory().hasScanResults())
+        {
+            hostButton.setToggleState (false, juce::dontSendNotification);
+            setStatus ("Run Scan plugins first so Host Mode knows which Waves / Slate plugins you own");
+            return;
+        }
+        setStatus (proc.loadHostChain());
+    }
+    else
+    {
+        proc.unloadHost();
+        setStatus ("Host Mode off: recipe only, audio passes through untouched");
+    }
+    refresh();
+    repaint (headerArea);
+}
+
+dg::CardBadge VocalArchitectEditor::badgeFor (const dg::ResolvedStep& st) const
+{
+    dg::CardBadge b;
+    const auto green = juce::Colour (0xff7fc98f), amber = dg::Colours::goldBright, red = juce::Colour (0xffe07b6a);
+
+    auto& host = proc.getHost();
+    if (host.isActive())
+    {
+        auto& infos = host.getStepInfo();
+        auto it = infos.find (st.templateIndex);
+        if (it != infos.end())
+        {
+            using S = dg::HostStepInfo::State;
+            auto& si = it->second;
+            b.text = si.text;
+            if (si.state == S::loaded || si.state == S::substitute)
+            {
+                b.canOpen = true;
+                b.colour = si.manual.isEmpty() ? green : amber;
+                if (! si.manual.isEmpty())
+                    b.text = b.text.trimCharactersAtEnd (".") + ". Set by hand: " + si.manual.joinIntoString (", ");
+            }
+            else
+                b.colour = si.state == S::notLoaded ? dg::Colours::textDim : red;
+            return b;
+        }
+    }
+
+    auto& inv = proc.getInventory();
+    if (! inv.hasScanResults())
+        return b;
+    if (st.replaces.isNotEmpty())
+    {
+        b.text = "You own " + st.plugin + ": shown in place of " + st.replaces + " (not installed)";
+        b.colour = amber;
+    }
+    else if (inv.isOwned (st.plugin))
+    {
+        b.text = "Installed";
+        b.colour = green;
+    }
+    else
+    {
+        auto alt = proc.getPalette().closestOwnedAlternative (st.plugin, st.slot, [&inv] (const juce::String& n) { return inv.isOwned (n); });
+        b.text = "Not installed" + (alt.isNotEmpty() ? ". Closest you own: " + alt + " (turn on Only plugins I own)" : juce::String (". No owned alternative found"));
+        b.colour = red;
+    }
+    return b;
 }

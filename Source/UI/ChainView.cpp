@@ -26,12 +26,19 @@ ChainCard::ChainCard()
             onStatus ("Copied " + step.plugin + " settings");
     };
     addAndMakeVisible (copyButton);
+
+    openButton.setTooltip ("Open the hosted plugin's own window");
+    openButton.onClick = [this] { if (onOpen) onOpen (step.templateIndex); };
+    addChildComponent (openButton);
 }
 
-void ChainCard::setStep (const ResolvedStep& s, int displayIndex)
+void ChainCard::setStep (const ResolvedStep& s, int displayIndex, const CardBadge& b)
 {
     step = s;
+    badge = b;
     index = displayIndex;
+    openButton.setVisible (b.canOpen);
+    resized();
     powerButton.setToggleState (s.enabled, juce::dontSendNotification);
     powerButton.setButtonText (s.enabled ? "ON" : "OFF");
     repaint();
@@ -51,6 +58,8 @@ int ChainCard::getIdealHeight (int width) const
 {
     const float valueW = (float) (width - 2 * pad - nameColW);
     float h = (float) headerH + 4.0f;
+    if (badge.text.isNotEmpty())
+        h += layoutValue (badge.text, (float) (width - 2 * pad)).getHeight() + 8.0f;
     if (step.purpose.isNotEmpty())
         h += 20.0f;
     for (auto& kv : step.settings)
@@ -66,6 +75,8 @@ void ChainCard::resized()
     powerButton.setBounds (header.removeFromRight (48));
     header.removeFromRight (6);
     copyButton.setBounds (header.removeFromRight (56));
+    header.removeFromRight (6);
+    openButton.setBounds (header.removeFromRight (56));
 }
 
 void ChainCard::paint (juce::Graphics& g)
@@ -90,7 +101,7 @@ void ChainCard::paint (juce::Graphics& g)
             g.fillEllipse (handle.getCentreX() - 4.0f + (float) col * 6.0f, handle.getCentreY() - 7.0f + (float) row * 6.0f, 2.5f, 2.5f);
 
     // header text
-    auto header = getLocalBounds().removeFromTop (headerH).withTrimmedLeft (28).withTrimmedRight (126);
+    auto header = getLocalBounds().removeFromTop (headerH).withTrimmedLeft (28).withTrimmedRight (badge.canOpen ? 188 : 126);
     const float alpha = on ? 1.0f : 0.45f;
 
     g.setColour (Colours::gold.withAlpha (alpha));
@@ -106,19 +117,32 @@ void ChainCard::paint (juce::Graphics& g)
     // vendor badge
     {
         auto titleW = juce::GlyphArrangement::getStringWidth (g.getCurrentFont(), title);
-        auto badge = juce::Rectangle<float> ((float) header.getX() + titleW + 10.0f, (float) header.getY() + 3.0f, 86.0f, 15.0f);
-        if (badge.getRight() < (float) header.getRight())
+        auto vendorPill = juce::Rectangle<float> ((float) header.getX() + titleW + 10.0f, (float) header.getY() + 3.0f, 86.0f, 15.0f);
+        if (vendorPill.getRight() < (float) header.getRight())
         {
             g.setColour (Colours::outline.withAlpha (alpha));
-            g.fillRoundedRectangle (badge, 7.0f);
+            g.fillRoundedRectangle (vendorPill, 7.0f);
             g.setColour (Colours::textDim.withAlpha (alpha));
             g.setFont (juce::Font (juce::FontOptions (10.0f, juce::Font::bold)));
-            g.drawText (step.vendor.toUpperCase(), badge, juce::Justification::centred);
+            g.drawText (step.vendor.toUpperCase(), vendorPill, juce::Justification::centred);
         }
     }
 
     // body
     auto body = getLocalBounds().withTrimmedTop (headerH + 4).reduced (pad, 0);
+    if (badge.text.isNotEmpty())
+    {
+        juce::AttributedString as;
+        as.setWordWrap (juce::AttributedString::byWord);
+        as.append (badge.text, juce::Font (juce::FontOptions (12.0f, juce::Font::bold)), badge.colour);
+        juce::TextLayout tl;
+        tl.createLayout (as, (float) body.getWidth() - 12.0f);
+        auto pill = body.removeFromTop ((int) tl.getHeight() + 6);
+        g.setColour (badge.colour.withAlpha (0.12f));
+        g.fillRoundedRectangle (pill.toFloat(), 5.0f);
+        tl.draw (g, pill.toFloat().reduced (6.0f, 3.0f));
+        body.removeFromTop (2);
+    }
     if (step.purpose.isNotEmpty())
     {
         g.setColour (Colours::textDim.withAlpha (alpha));
@@ -193,6 +217,7 @@ void ChainView::setRecipe (const ResolvedRecipe& recipe)
         auto* c = cards.add (new ChainCard());
         c->onToggle = [this] (int idx, bool en) { if (onToggle) onToggle (idx, en); };
         c->onStatus = [this] (const juce::String& s) { if (onStatus) onStatus (s); };
+        c->onOpen = [this] (int idx) { if (onOpen) onOpen (idx); };
         c->onReorder = [this] (int from, int to)
         {
             auto order = currentOrder;
@@ -211,7 +236,7 @@ void ChainView::setRecipe (const ResolvedRecipe& recipe)
     currentOrder.clear();
     for (size_t i = 0; i < recipe.chain.size(); ++i)
     {
-        cards[(int) i]->setStep (recipe.chain[i], (int) i + 1);
+        cards[(int) i]->setStep (recipe.chain[i], (int) i + 1, badgeFor ? badgeFor (recipe.chain[i]) : CardBadge {});
         currentOrder.push_back (recipe.chain[i].templateIndex);
     }
     layoutCards (getWidth());

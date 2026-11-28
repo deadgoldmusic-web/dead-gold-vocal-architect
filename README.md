@@ -190,16 +190,27 @@ Set every `inspiredBy` to `""` and give `displayName` a style name (e.g. *Melodi
 
 ---
 
-## Mode B: Host Mode (how scanning will work)
-*Planned for the last phase; the data it needs is already in place.*
+## Mode B: Host Mode
+![Host Mode](docs/preview-host-mode.png)
 
-1. `juce::AudioPluginFormatManager` + `KnownPluginList` scan the standard VST3 (and AU on macOS) folders on a background thread. Results are cached to `…/Vocal Architect/PluginCache.xml`, so later launches are instant.
-2. Each `palette.json` entry has `scanNames`. Waves plugins show up inside **WaveShell** as e.g. `CLA-76 Mono`; Slate FG modules live inside **Virtual Mix Rack**. Matching is by substring on the plugin name + manufacturer.
-3. *Show only plugins I own* filters each card. Missing plugins get a **closest owned alternative** from `palette.json → alternatives[slot]` (e.g. no CLA-76 → FG-116 → FG-Stress → Renaissance Compressor…).
-4. The chain is built in an `AudioProcessorGraph` inside the plugin. Parameters are set by name where the vendor exposes them to the host; anything that can't be mapped stays on the recipe card for you to set by hand.
-5. Licensing is never bypassed: the plugin only loads what is installed and authorised on your machine, through the normal plugin APIs.
+**1. Scan plugins** (bottom bar). *Quick scan* only opens WaveShell / Waves / Slate files (recommended; the first WaveShell scan can take a minute or two). *Full scan* checks every plugin in the standard folders (VST3 everywhere, plus AU on macOS). It runs on a background thread, and results are cached in `<user data>/PluginCache.xml`. A plugin that crashes the scanner is blacklisted on the next scan, so one bad plugin can't block scanning.
 
----
+**2. Ownership.** A Waves or Slate plugin counts as owned when its name matches a `palette.json` `scanNames` entry (WaveShell plugins appear as e.g. `CLA-76 Stereo`) *and* its manufacturer matches the vendor. Each card then shows **Installed** or **Not installed. Closest you own: X**. **Only plugins I own** swaps every missing plugin (inserts and sends) for the closest owned alternative from `palette.json → alternatives`, both in the UI and in exports. The original values stay on the card as targets.
+
+**3. HOST MODE** loads the insert chain *inside* Vocal Architect as an `AudioProcessorGraph`, in card order. Cards switched off are skipped. Sends stay as recipe cards, because they belong on DAW aux tracks.
+- **Settings are applied where they can be mapped.** A recipe setting is matched to a plugin parameter by name, and its value goes through the plugin's own text-to-value conversion. It's then **read back to verify** before it counts. Descriptive values ("drive until 3-5 dB GR", "match bypass"), EQ band strings and Virtual Mix Rack module choices are listed on the card as **Set by hand**. Nothing is ever guessed.
+- **Open** shows each hosted plugin's own window. Tweaks you make there are saved with the DAW session and survive reloads of the same style + role.
+- **Changing the chain reloads it:** style, role, key (the Tune setting), card order or on/off. The plugin reports the chain's latency to the DAW.
+- **Licensing is untouched.** Only plugins that are installed and authorised on your machine load, through the normal VST3/AU APIs.
+
+**Testing without Waves/Slate.** `-DDGVA_BUILD_TEST_FIXTURES=ON` builds three clearly-labelled stand-in plugins (manufacturer "DGVA Test Fixture") with matching names and parameters, copied to `~/.vst3`. Run the app with these set:
+```bash
+export DGVA_TEST_ANY_VENDOR=1
+```
+```bash
+export DGVA_EXTRA_SCAN_WORDS="CLA-76;CLA-2A"
+```
+Fixtures are never built by default and are never matched without these variables.
 
 ## Legal
 Dead Gold Plugins is not affiliated with or endorsed by any artist, Waves Audio, or Slate Digital. All names are trademarks of their respective owners; names are used only to describe vocal styles.

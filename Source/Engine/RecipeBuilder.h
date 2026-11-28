@@ -43,6 +43,7 @@ struct ResolvedStep
     bool enabled = true;
     SettingList settings;
     juce::StringArray adjusted;   // setting names changed by overrides (shown highlighted)
+    juce::String replaces;        // set when an owned alternative replaced a missing plugin
 
     juce::String fullPluginName() const;  // "Virtual Mix Rack > FG-116" or "CLA-76"
     juce::String vendorAndName() const;   // "Slate Digital Virtual Mix Rack > FG-116", no doubled vendor
