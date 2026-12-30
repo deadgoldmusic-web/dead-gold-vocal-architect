@@ -81,6 +81,15 @@ It gives you a song-specific starting point; it does not replace listening.
 
 ---
 
+## Install (no build needed)
+
+Download from the latest release:
+
+- **Mac:** `DeadGoldVocalArchitect-macOS.pkg`. Double-click it; it installs the VST3, AU and standalone app.
+- **Windows:** `DeadGoldVocalArchitect-Windows-Setup.exe`. Run it; the VST3 goes to `Common Files\VST3`.
+
+The installers aren't code-signed yet. On Mac use **System Settings → Privacy & Security → Open Anyway**; on Windows use **More info → Run anyway**. See [docs/Install-Guide.pdf](docs/Install-Guide.pdf). The installer sources are in `installer/`.
+
 ## Build
 
 Requirements: CMake ≥ 3.22, a C++17 compiler (Xcode 14+ on macOS, Visual Studio 2022 on Windows). JUCE 8.0.4 downloads automatically, or you can point to a local checkout.
