@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<installer-gui-script minSpecVersion="2">
+    <title>Dead Gold Vocal Architect</title>
+    <organization>com.deadgoldplugins</organization>
+    <welcome file="welcome.html" mime-type="text/html"/>
+    <conclusion file="conclusion.html" mime-type="text/html"/>
+    <options customize="allow" require-scripts="false" rootVolumeOnly="true" hostArchitectures="arm64,x86_64"/>
+    <domains enable_anywhere="false" enable_currentUserHome="false" enable_localSystem="true"/>
+
+    <choices-outline>
+        <line choice="vst3"/>
+        <line choice="au"/>
+        <line choice="app"/>
+    </choices-outline>
+
+    <choice id="vst3" visible="true" start_selected="true"
+            title="VST3 plug-in"
+            description="For Ableton Live, FL Studio, Studio One, Cubase, Reaper, Bitwig and other VST3 DAWs. Installs to /Library/Audio/Plug-Ins/VST3.">
+        <pkg-ref id="com.deadgoldplugins.vocalarchitect.vst3"/>
+    </choice>
+    <choice id="au" visible="true" start_selected="true"
+            title="Audio Unit (AU) plug-in"
+            description="For Logic Pro and GarageBand. Installs to /Library/Audio/Plug-Ins/Components.">
+        <pkg-ref id="com.deadgoldplugins.vocalarchitect.au"/>
+    </choice>
+    <choice id="app" visible="true" start_selected="true"
+            title="Standalone app"
+            description="Build vocal recipes outside your DAW. Installs to /Applications.">
+        <pkg-ref id="com.deadgoldplugins.vocalarchitect.app"/>
+    </choice>
+
+    <pkg-ref id="com.deadgoldplugins.vocalarchitect.vst3" version="@VERSION@" onConclusion="none">vst3.pkg</pkg-ref>
+    <pkg-ref id="com.deadgoldplugins.vocalarchitect.au" version="@VERSION@" onConclusion="none">au.pkg</pkg-ref>
+    <pkg-ref id="com.deadgoldplugins.vocalarchitect.app" version="@VERSION@" onConclusion="none">app.pkg</pkg-ref>
+</installer-gui-script>

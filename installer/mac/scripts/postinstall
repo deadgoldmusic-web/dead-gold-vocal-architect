@@ -1,0 +1,4 @@
+#!/bin/sh
+# Ask macOS to re-read installed Audio Units so Logic / GarageBand see the new version.
+killall -9 AudioComponentRegistrar >/dev/null 2>&1 || true
+exit 0

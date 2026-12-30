@@ -52,6 +52,120 @@ jobs:
       - name: Package (macOS)
         if: runner.os == 'macOS'
         run: |
+          set -e
+          A="build/DeadGoldVocalArchitect_artefacts/Release"
+          VER=$(sed -nE 's/^project\(DeadGoldVocalArchitect VERSION ([0-9.]+).*/\1/p' CMakeLists.txt)
+          mkdir -p dist zipdir pkgroot/vst3 pkgroot/au pkgroot/app pkgs
+          cp -R "$A/VST3/Dead Gold Vocal Architect.vst3" pkgroot/vst3/
+          cp -R "$A/AU/Dead Gold Vocal Architect.component" pkgroot/au/
+          cp -R "$A/Standalone/Dead Gold Vocal Architect.app" pkgroot/app/
+          # unsigned build: ad-hoc sign so macOS will load it
+          for b in pkgroot/*/*; do codesign --force --deep -s - "$b"; done
+
+          # --- .pkg installer ---------------------------------------------
+          build_pkg () {   # name, install location, identifier, [scripts dir]
+            pkgbuild --analyze --root "pkgroot/$1" "pkgs/$1.plist"
+            n=$(plutil -extract . raw -expect array "pkgs/$1.plist" 2>/dev/null || echo 1)
+            i=0; while [ $i -lt "$n" ]; do plutil -replace "$i.BundleIsRelocatable" -bool NO "pkgs/$1.plist"; i=$((i+1)); done
+            extra=""; [ -n "$4" ] && extra="--scripts $4"
+            pkgbuild --root "pkgroot/$1" --component-plist "pkgs/$1.plist" --install-location "$2" \
+                     --identifier "$3" --version "$VER" $extra "pkgs/$1.pkg"
+          }
+          build_pkg vst3 "/Library/Audio/Plug-Ins/VST3"       com.deadgoldplugins.vocalarchitect.vst3
+          build_pkg au   "/Library/Audio/Plug-Ins/Components" com.deadgoldplugins.vocalarchitect.au installer/mac/scripts
+          build_pkg app  "/Applications"                      com.deadgoldplugins.vocalarchitect.app
+          sed "s/@VERSION@/$VER/g" installer/mac/distribution.xml > pkgs/distribution.xml
+          productbuild --distribution pkgs/distribution.xml --resources installer/mac/resources \
+                       --package-path pkgs "dist/${{ matrix.artifact }}.pkg"
+          pkgutil --check-signature "dist/${{ matrix.artifact }}.pkg" || true
+          pkgutil --payload-files "dist/${{ matrix.artifact }}.pkg" | head -20
+
+          # --- zip (manual install) -----------------------------------------
+          cp -R pkgroot/vst3/* pkgroot/au/* pkgroot/app/* zipdir/
+          cp README.md zipdir/
+          (cd zipdir && ditto -c -k --sequesterRsrc --keepParent . "../dist/${{ matrix.artifact }}.zip")
+          ls -lh dist
+
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ver = (Select-String -Path CMakeLists.txt -Pattern 'project\(DeadGoldVocalArchitect VERSION ([0-9.]+)').Matches[0].Groups[1].Value
+          $rel = "$pwd\build\DeadGoldVocalArchitect_artefacts\Release"
+          New-Item -ItemType Directory -Force dist, zipdir | Out-Null
+
+          # --- setup .exe (Inno Setup) --------------------------------------
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          & $iscc "/DAppVersion=$ver" "/DBuildDir=$rel" "/DOutDir=$pwd\dist" installer\windows\DeadGoldVocalArchitect.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
+
+          # --- zip (manual install) -----------------------------------------
+          Copy-Item -Recurse "$rel\VST3\Dead Gold Vocal Architect.vst3" zipdir\
+          Copy-Item "$rel\Standalone\Dead Gold Vocal Architect.exe" zipdir\
+          Copy-Item README.md zipdir\
+          7z a "dist\${{ matrix.artifact }}.zip" .\zipdir\* | Out-Null
+          Get-ChildItem dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: |
+            dist/*.zip
+            dist/*.pkg
+            dist/*.exe
+          if-no-files-found: error
+
+  release:
+    types: [published]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version to publish (e.g. v1.0.0). Leave empty to just build.'
+        required: false
+        default: ''
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS (Universal - VST3, AU, Standalone)
+            os: macos-latest
+            artifact: DeadGoldVocalArchitect-macOS
+            targets: DeadGoldVocalArchitect_VST3 DeadGoldVocalArchitect_AU DeadGoldVocalArchitect_Standalone dgva_cli
+            configure: -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+          - name: Windows (x64 - VST3, Standalone)
+            os: windows-latest
+            artifact: DeadGoldVocalArchitect-Windows
+            targets: DeadGoldVocalArchitect_VST3 DeadGoldVocalArchitect_Standalone dgva_cli
+            configure: -A x64
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        shell: bash
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release ${{ matrix.configure }}
+
+      - name: Build
+        shell: bash
+        run: cmake --build build --config Release --parallel 4 --target ${{ matrix.targets }}
+
+      - name: Validate templates
+        shell: bash
+        run: |
+          CLI=$(find build -type f \( -name dgva_cli -o -name dgva_cli.exe \) | head -1)
+          "$CLI" validate Resources/templates.json Resources/palette.json
+
+      - name: Package (macOS)
+        if: runner.os == 'macOS'
+        run: |
           A="build/DeadGoldVocalArchitect_artefacts/Release"
           mkdir -p dist
           cp -R "$A/VST3/Dead Gold Vocal Architect.vst3" dist/
@@ -96,17 +210,27 @@ jobs:
           tag_name: ${{ github.event.release.tag_name || inputs.version }}
           name: Dead Gold Vocal Architect ${{ github.event.release.tag_name || inputs.version }}
           target_commitish: ${{ github.sha }}
-          files: dist/*.zip
+          files: |
+            dist/*.pkg
+            dist/*.exe
+            dist/*.zip
           append_body: true
           body: |
-            **Mac** (Apple Silicon + Intel): download `DeadGoldVocalArchitect-macOS.zip`
-            - Copy `Dead Gold Vocal Architect.vst3` to `~/Library/Audio/Plug-Ins/VST3/`
-            - Copy `Dead Gold Vocal Architect.component` to `~/Library/Audio/Plug-Ins/Components/`
-            - Not yet notarized: if macOS blocks it, run
-              `xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/"Dead Gold Vocal Architect.vst3" ~/Library/Audio/Plug-Ins/Components/"Dead Gold Vocal Architect.component"`
-              then restart your DAW.
+            ## Download
 
-            **Windows** (x64): download `DeadGoldVocalArchitect-Windows.zip`
-            - Copy `Dead Gold Vocal Architect.vst3` to `C:\Program Files\Common Files\VST3\` and rescan plugins.
+            | | Installer (recommended) | Manual install |
+            |---|---|---|
+            | **Mac** (Apple Silicon + Intel, macOS 11+) | `DeadGoldVocalArchitect-macOS.pkg` | `DeadGoldVocalArchitect-macOS.zip` |
+            | **Windows** (64-bit) | `DeadGoldVocalArchitect-Windows-Setup.exe` | `DeadGoldVocalArchitect-Windows.zip` |
 
-            Host Mode: click **Scan plugins** once to find your Waves / Slate plugins.
+            ### Mac
+            1. Double-click **DeadGoldVocalArchitect-macOS.pkg** and follow the steps (VST3, AU and the standalone app; click *Customize* to pick).
+            2. If macOS says it can't verify the developer: open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**, then open the .pkg again.
+            3. Open your DAW and rescan plug-ins.
+
+            ### Windows
+            1. Run **DeadGoldVocalArchitect-Windows-Setup.exe**.
+            2. If Windows SmartScreen appears: click **More info → Run anyway**.
+            3. Open your DAW and rescan plug-ins.
+
+            Host Mode: click **Scan plugins** once inside Vocal Architect to find your Waves / Slate plug-ins.
